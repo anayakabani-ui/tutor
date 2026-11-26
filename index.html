@@ -119,9 +119,9 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
   <section id="v-admin" class="hide">
     <div class="card">
       <h2 style="margin-top:0">AI key for a person</h2>
-      <p class="mute" style="margin-top:0">Their app loads this when they sign in. No keys in zips.</p>
+      <p class="mute" style="margin-top:0">Gemini or Groq, it works out which. Their app loads it when they sign in. No keys in zips.</p>
       <input id="aEmail" type="email" placeholder="Their email">
-      <input id="aKey" placeholder="Their Gemini key (starts with AIza)" autocomplete="off">
+      <input id="aKey" placeholder="Their AI key: Gemini or Groq (gsk_...)" autocomplete="off">
       <button class="main" id="aSaveKey">Save key</button> <span class="mute" id="aKeyMsg"></span>
       <div id="aKeys" style="margin-top:10px"></div>
     </div>
@@ -320,7 +320,7 @@ $("dlAsk").onclick = async () => {
 function openAdmin() {
   stop(); adminUnsub.forEach(f => f()); adminUnsub = []; show("v-admin");
   adminUnsub.push(db.collection("keys").onSnapshot(s => {
-    $("aKeys").innerHTML = s.docs.map(d => `<div class="line"><span>${esc(d.id)} <span class="mute">key ...${esc((d.data().gemini || "").slice(-4))}</span></span><span><button class="small" data-k="${esc(d.id)}">Remove</button></span></div>`).join("") || "<div class='mute'>No keys yet.</div>";
+    $("aKeys").innerHTML = s.docs.map(d => `<div class="line"><span>${esc(d.id)} <span class="mute">${d.data().provider === "groq" ? "Groq" : "Gemini"} key ...${esc((d.data().gemini || "").slice(-4))}</span></span><span><button class="small" data-k="${esc(d.id)}">Remove</button></span></div>`).join("") || "<div class='mute'>No keys yet.</div>";
     $("aKeys").querySelectorAll("button").forEach(b => b.onclick = () => { if (confirmText("Remove the key for " + b.dataset.k + "?")) db.doc("keys/" + b.dataset.k).delete(); });
   }, () => $("aKeys").textContent = "Can't read keys. Check the rules were published."));
   adminUnsub.push(db.collection("downloadAsks").onSnapshot(s => {
@@ -339,8 +339,10 @@ $("aBack").onclick = () => { adminUnsub.forEach(f => f()); adminUnsub = []; ente
 $("aSaveKey").onclick = async () => {
   const e = $("aEmail").value.trim().toLowerCase(), k = $("aKey").value.trim();
   if (!e.includes("@")) { $("aKeyMsg").textContent = "Type their email."; return; }
-  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(k)) { $("aKeyMsg").textContent = "That doesn't look like a Gemini key. They start with AIza."; return; }
-  try { await db.doc("keys/" + e).set({gemini: k, model: "gemini-2.5-flash", set: Date.now()}); $("aKeyMsg").textContent = "Saved for " + e + "."; $("aKey").value = ""; }
+  if (k.length < 20 || /\s/.test(k)) { $("aKeyMsg").textContent = "That doesn't look like a whole key. Copy it again, with no spaces."; return; }
+  const groq = k.startsWith("gsk_");
+  try { await db.doc("keys/" + e).set({gemini: k, provider: groq ? "groq" : "gemini", model: groq ? "openai/gpt-oss-120b" : "gemini-2.5-flash", set: Date.now()});
+    $("aKeyMsg").textContent = "Saved " + (groq ? "Groq" : "Gemini") + " key for " + e + "."; $("aKey").value = ""; }
   catch (x) { $("aKeyMsg").textContent = "Firebase said no. Is your admins document there?"; }
 };
 // 8 letters and numbers with no look-alikes (no O/0, I/1/L), shown as ABCD-EFGH.
