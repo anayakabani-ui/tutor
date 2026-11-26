@@ -67,7 +67,7 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
 <main>
   <div class="row" style="justify-content:space-between">
     <div class="row" style="flex:1"><svg id="face" width="44" height="44" viewBox="0 0 100 100" style="flex:0 0 44px"></svg><div><h1 id="title">Tutor</h1><div class="mute" id="sub"></div></div></div>
-    <button id="out" class="small hide">Sign out</button>
+    <div class="row" style="flex:0 0 auto"><button id="adminBtn" class="small hide">Admin</button><button id="out" class="small hide">Sign out</button></div>
   </div>
 
   <section id="v-login" class="card hide">
@@ -82,6 +82,63 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     <p><b>Nothing to show yet.</b></p>
     <p class="mute">If you're the student: open the tutor on your laptop and sign in there first.<br>
     If you're a parent: ask the student to add your email in the tutor's Settings, under Parent.</p>
+  </section>
+
+  <section id="v-dl" class="hide">
+    <div class="card">
+      <h2 style="margin-top:0">Get your tutor app</h2>
+      <p id="dlLead" class="mute" style="margin-top:0">Your tutor lives on your Windows laptop. Get it once, then this website shows your day too.</p>
+      <div id="dlPinBox" class="hide">
+        <p class="mute" style="margin-top:0">This account already has the app on a laptop. To put it on another one you need a PIN from whoever set it up.</p>
+        <div class="row"><input id="dlPin" placeholder="PIN, like K7MP-Q2XD" autocomplete="off"><button id="dlPinGo" class="main">Check PIN</button></div>
+        <div class="row"><button id="dlAsk" class="small">Ask for a PIN</button><span class="mute" id="dlAskMsg"></span></div>
+        <div class="err" id="dlPinErr"></div>
+      </div>
+      <div id="dlGetBox">
+        <a id="dlLink" href="download/Tutor-Setup.zip" download><button class="main" style="width:100%;padding:14px;font-size:17px">Download for Windows</button></a>
+        <ol class="mute" style="padding-left:20px;margin:14px 0 0">
+          <li>Open your Downloads folder. Right-click <b>Tutor-Setup</b>, click <b>Extract All...</b>, then <b>Extract</b>.</li>
+          <li>Move the <b>Tutor</b> folder that comes out into Documents. Don't move it again after.</li>
+          <li>Open it and double-click <b>INSTALL</b>. If a blue box says "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Wait for the black window. Then sign in with this same email and password.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card" id="seeCard">
+      <h2 style="margin-top:0">What your tutor can see</h2>
+      <ul class="mute" style="padding-left:20px;margin:0">
+        <li>The names of the windows you have open (like the title of a YouTube video).</li>
+        <li>What you type into Google search (from the window name).</li>
+        <li>It does not record your screen, your typing, or your chats with friends.</li>
+        <li>If you add a parent's email, that parent can see the sites, YouTube titles and searches, and can block sites or close tabs. If you didn't add one, nobody can.</li>
+      </ul>
+    </div>
+    <div style="text-align:center"><button id="dlSkip" class="small">I already have it on this laptop</button></div>
+  </section>
+
+  <section id="v-admin" class="hide">
+    <div class="card">
+      <h2 style="margin-top:0">AI key for a person</h2>
+      <p class="mute" style="margin-top:0">Their app loads this when they sign in. No keys in zips.</p>
+      <input id="aEmail" type="email" placeholder="Their email">
+      <input id="aKey" placeholder="Their Gemini key (starts with AIza)" autocomplete="off">
+      <button class="main" id="aSaveKey">Save key</button> <span class="mute" id="aKeyMsg"></span>
+      <div id="aKeys" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">PINs for a new laptop</h2>
+      <p class="mute" style="margin-top:0">A PIN works once, for 24 hours, for that email only.</p>
+      <div id="aAsks"></div>
+      <div class="row"><input id="aPinEmail" type="email" placeholder="Their email"><button id="aMakePin" class="main">Make a PIN</button></div>
+      <div id="aPinShow" class="hide" style="font-size:30px;font-weight:700;letter-spacing:.08em;margin:10px 0"></div>
+      <div class="mute" id="aPinFor"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Laptops</h2>
+      <p class="mute" style="margin-top:0">Reset lets their next laptop in without a PIN.</p>
+      <div id="aLaptops"></div>
+    </div>
+    <button id="aBack" class="small">Back</button>
   </section>
 
   <section id="v-app" class="hide">
@@ -149,6 +206,8 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
       <div class="card"><div id="who" class="mute"></div>
         <input id="newPw" type="password" placeholder="New password (6 or more characters)" autocomplete="new-password">
         <button id="changePw" class="main">Change password</button> <span class="err" id="pwMsg"></span></div>
+      <div class="card" id="againCard"><b>The app on another laptop</b><div class="mute">Needs a PIN from whoever set this up.</div>
+        <button id="getAgain" class="small" style="margin-top:8px">Get the app again</button></div>
     </div>
   </section>
 </main>
@@ -175,9 +234,9 @@ const cap = s => String(s || "").charAt(0).toUpperCase() + String(s || "").slice
 const mins = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + "h " + (s % 60) + "m" : s + "m"; };
 const USEFUL = ["classroom","calendar","gmail","docs","search","tutor","school"];
 const WASTED = ["youtube","tiktok","instagram","netflix","roblox","discord","twitch","snapchat"];
-let db, auth, user, role, kidId, kid = {}, unsub = [], ringMode = "useful", seenMail = null;
+let db, auth, user, role, kidId, kid = {}, unsub = [], ringMode = "useful", seenMail = null, isAdmin = false, lastView = "v-none", adminUnsub = [];
 
-function show(id) { ["v-login","v-none","v-app"].forEach(v => $(v).classList.toggle("hide", v !== id)); }
+function show(id) { ["v-login","v-none","v-app","v-dl","v-admin"].forEach(v => $(v).classList.toggle("hide", v !== id)); }
 
 function face(t) {
   t = t || {}; const c = esc(t.colour || "#ff6fae"); let s;
@@ -193,18 +252,28 @@ function start() {
   face();
   if (!cfg.apiKey || !cfg.projectId) { show("v-none"); $("v-none").innerHTML = "<p><b>This website isn't set up yet.</b></p><p class='mute'>firebase-config.js is empty.</p>"; return; }
   firebase.initializeApp(cfg); auth = firebase.auth(); db = firebase.firestore();
-  auth.onAuthStateChanged(u => { user = u; u ? enter() : (stop(), $("out").classList.add("hide"), show("v-login")); });
+  auth.onAuthStateChanged(u => { user = u; u ? enter() : (stop(), $("out").classList.add("hide"), $("adminBtn").classList.add("hide"), show("v-login")); });
 }
-function stop() { unsub.forEach(f => f()); unsub = []; }
+function stop() { unsub.forEach(f => f()); unsub = []; adminUnsub.forEach(f => f()); adminUnsub = []; }
 
 $("go").onclick = () => auth.signInWithEmailAndPassword($("email").value.trim(), $("pw").value)
   .catch(() => $("loginErr").textContent = "Wrong email or password.");
 $("pw").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
 $("out").onclick = () => auth.signOut();
 
+const myEmail = () => (user.email || "").toLowerCase();
 async function enter() {
   $("out").classList.remove("hide"); $("who").textContent = "Signed in as " + user.email;
+  const adm = await db.doc("admins/" + user.uid).get().catch(() => null);
+  isAdmin = !!(adm && adm.exists); $("adminBtn").classList.toggle("hide", !isAdmin);
   const mine = await db.doc("kids/" + user.uid).get().catch(() => null);
+  const key = await db.doc("keys/" + myEmail()).get().catch(() => null);
+  // A student is someone the admin gave a key to, or who already has a tutor page.
+  // Students without the desktop app see the Download page first. Parents never do.
+  if ((mine && mine.exists) || (key && key.exists)) {
+    const lap = await db.doc("unlock/" + user.uid).get().catch(() => null);
+    if (!(lap && lap.exists) && sessionStorage.getItem("skipDl") !== user.uid) return showDownload(false);
+  }
   if (mine && mine.exists) { role = "kid"; return open(user.uid); }
   // A parent finds their students through parents/{email}/kids, which each student's laptop writes.
   const links = await db.collection("parents/" + user.email.toLowerCase() + "/kids").get().catch(() => null);
@@ -220,8 +289,75 @@ async function enter() {
     $("kids").onchange = () => open($("kids").value);
     return open(kids[0].id);
   }
+  if (isAdmin) return openAdmin();
   show("v-none");
 }
+
+// ---- Download page. again = this account already has the app somewhere, so a PIN is needed.
+function showDownload(again) {
+  stop(); lastView = "v-none"; show("v-dl");
+  $("dlPinBox").classList.toggle("hide", !again); $("dlGetBox").classList.toggle("hide", again);
+  $("dlLead").classList.toggle("hide", again); $("dlSkip").textContent = again ? "Back" : "I already have it on this laptop";
+  $("dlPinErr").textContent = ""; $("dlAskMsg").textContent = ""; $("dlPin").value = "";
+}
+$("dlSkip").onclick = () => { try { sessionStorage.setItem("skipDl", user.uid); } catch (e) {} enter(); };
+$("getAgain").onclick = () => showDownload(true);
+const cleanPin = s => (s || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+$("dlPinGo").onclick = async () => {
+  const pin = cleanPin($("dlPin").value); if (!pin) { $("dlPinErr").textContent = "Type the PIN first."; return; }
+  // The rules only let this save if the PIN is right, so a yes from Firebase means it's right.
+  try { await db.doc("downloadAsks/" + user.uid).set({email: myEmail(), at: Math.floor(Date.now() / 1000), pin: pin, why: "checked a PIN"}, {merge: true});
+    $("dlPinErr").textContent = ""; $("dlGetBox").classList.remove("hide"); $("dlPinBox").classList.add("hide");
+    $("dlLead").classList.remove("hide"); $("dlLead").textContent = "PIN worked. On the new laptop, the app asks for the same PIN once.";
+  } catch (e) { $("dlPinErr").textContent = "That PIN didn't work. It may be wrong, older than a day, or for another email."; }
+};
+$("dlAsk").onclick = async () => {
+  try { await db.doc("downloadAsks/" + user.uid).set({email: myEmail(), at: Math.floor(Date.now() / 1000), pin: "", why: "new laptop", name: kid.name || ""}, {merge: true});
+    $("dlAskMsg").textContent = "Asked. You'll be sent a PIN."; } catch (e) { $("dlAskMsg").textContent = "Couldn't ask just now. Try again."; }
+};
+
+// ---- Admin page: keys, PINs, laptops
+function openAdmin() {
+  stop(); adminUnsub.forEach(f => f()); adminUnsub = []; show("v-admin");
+  adminUnsub.push(db.collection("keys").onSnapshot(s => {
+    $("aKeys").innerHTML = s.docs.map(d => `<div class="line"><span>${esc(d.id)} <span class="mute">key ...${esc((d.data().gemini || "").slice(-4))}</span></span><span><button class="small" data-k="${esc(d.id)}">Remove</button></span></div>`).join("") || "<div class='mute'>No keys yet.</div>";
+    $("aKeys").querySelectorAll("button").forEach(b => b.onclick = () => { if (confirmText("Remove the key for " + b.dataset.k + "?")) db.doc("keys/" + b.dataset.k).delete(); });
+  }, () => $("aKeys").textContent = "Can't read keys. Check the rules were published."));
+  adminUnsub.push(db.collection("downloadAsks").onSnapshot(s => {
+    const open = s.docs.filter(d => !d.data().pin && !d.data().done);
+    $("aAsks").innerHTML = open.map(d => `<div class="line"><span>${esc(d.data().name || d.data().email)} <span class="mute">wants a PIN, ${esc(d.data().why || "")}</span></span><span><button class="small main" data-e="${esc(d.data().email)}" data-u="${d.id}">Make PIN</button></span></div>`).join("");
+    $("aAsks").querySelectorAll("button").forEach(b => b.onclick = () => makePin(b.dataset.e, b.dataset.u));
+  }));
+  adminUnsub.push(db.collection("unlock").onSnapshot(s => {
+    $("aLaptops").innerHTML = s.docs.map(d => { const x = d.data(); return `<div class="line"><span>${esc(x.email || d.id)} <span class="mute">app ${esc(x.version || "?")}, seen ${x.at ? nday(new Date(x.at * 1000).toISOString().slice(0, 10)) : "?"}</span></span><span><button class="small" data-u="${d.id}">Reset</button></span></div>`; }).join("") || "<div class='mute'>No laptops yet.</div>";
+    $("aLaptops").querySelectorAll("button").forEach(b => b.onclick = () => { if (confirmText("Reset this laptop? Their next laptop gets in without a PIN.")) db.doc("unlock/" + b.dataset.u).delete(); });
+  }));
+}
+const confirmText = q => window.confirm(q);
+$("adminBtn").onclick = () => openAdmin();
+$("aBack").onclick = () => { adminUnsub.forEach(f => f()); adminUnsub = []; enter(); };
+$("aSaveKey").onclick = async () => {
+  const e = $("aEmail").value.trim().toLowerCase(), k = $("aKey").value.trim();
+  if (!e.includes("@")) { $("aKeyMsg").textContent = "Type their email."; return; }
+  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(k)) { $("aKeyMsg").textContent = "That doesn't look like a Gemini key. They start with AIza."; return; }
+  try { await db.doc("keys/" + e).set({gemini: k, model: "gemini-2.5-flash", set: Date.now()}); $("aKeyMsg").textContent = "Saved for " + e + "."; $("aKey").value = ""; }
+  catch (x) { $("aKeyMsg").textContent = "Firebase said no. Is your admins document there?"; }
+};
+// 8 letters and numbers with no look-alikes (no O/0, I/1/L), shown as ABCD-EFGH.
+function newPin() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", a = new Uint32Array(8); crypto.getRandomValues(a);
+  const s = Array.from(a, n => abc[n % abc.length]).join(""); return s.slice(0, 4) + "-" + s.slice(4);
+}
+async function makePin(email, askId) {
+  email = (email || "").trim().toLowerCase(); if (!email.includes("@")) { $("aPinFor").textContent = "Type their email."; return; }
+  const pin = newPin();
+  try { await db.doc("pins/" + email).set({pin: pin, made: Date.now()});
+    if (askId) await db.doc("downloadAsks/" + askId).delete().catch(() => {});
+    $("aPinShow").textContent = pin; $("aPinShow").classList.remove("hide");
+    $("aPinFor").textContent = "PIN for " + email + ". Works once, until " + t12(new Date(Date.now() + 86400000)) + " tomorrow. Tell them by message or out loud.";
+  } catch (x) { $("aPinFor").textContent = "Firebase said no. Is your admins document there?"; }
+}
+$("aMakePin").onclick = () => makePin($("aPinEmail").value);
 
 function open(id) {
   stop(); kidId = id; show("v-app"); seenMail = null; $("mail").style.display = "none";

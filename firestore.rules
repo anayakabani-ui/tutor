@@ -10,6 +10,55 @@ service cloud.firestore {
         && request.auth.token.email.lower() in get(/databases/$(database)/documents/kids/$(uid)).data.parentEmails;
     }
 
+    // ---- The download flow
+    // An admin is an account with a document at admins/{their uid}. Only made by hand in the
+    // Firebase console, never from the website or the app.
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function hasEmail() { return signedIn() && request.auth.token.email != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function pinPath() { return /databases/$(database)/documents/pins/$(myEmail()); }
+    // A PIN works if the admin made it for this email in the last 24 hours.
+    // The person never reads the PIN document: the rules compare it for them.
+    function pinGood(p) {
+      return hasEmail() && exists(pinPath())
+        && get(pinPath()).data.pin == p
+        && get(pinPath()).data.made > request.time.toMillis() - 86400000;
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // The Gemini key for one person, by their email. They can read their own. Only the admin writes.
+    match /keys/{email} {
+      allow read: if (hasEmail() && myEmail() == email) || isAdmin();
+      allow write: if isAdmin();
+    }
+    // One-use PINs for moving to another laptop. Admin only, both ways.
+    match /pins/{email} {
+      allow read, write: if isAdmin();
+    }
+    // "Please give me a PIN." The person writes with pin "", or tries a PIN (only saved if it's right).
+    match /downloadAsks/{uid} {
+      allow read: if isKid(uid) || isAdmin();
+      allow create, update: if isKid(uid)
+        && (request.resource.data.get('pin', '') == '' || pinGood(request.resource.data.pin));
+      allow delete: if isAdmin();
+    }
+    // Which laptop this account is on. First laptop: free (pin ""). Same laptop again: fine.
+    // Another laptop: needs a fresh PIN, and each PIN moves it once (the PIN is saved here,
+    // so the same PIN can't move it twice). The admin deletes it to reset.
+    match /unlock/{uid} {
+      allow read: if isKid(uid) || isAdmin();
+      allow create: if isKid(uid) && request.resource.data.pin == '';
+      allow update: if isKid(uid) && (
+        (request.resource.data.device == resource.data.device && request.resource.data.pin == resource.data.pin)
+        || (request.resource.data.pin != resource.data.pin && pinGood(request.resource.data.pin)));
+      allow delete: if isAdmin();
+    }
+
     // How a parent finds their student: the student's laptop writes
     // parents/{parent email}/kids/{student uid}. Only that parent can read it.
     // It grants nothing by itself: reading the student still needs the email
