@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isKid(uid) { return signedIn() && request.auth.uid == uid; }
+    function isParentOf(uid) {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/kids/$(uid)).data.parentEmails;
+    }
+
+    // ---- The download flow
+    // An admin is an account with a document at admins/{their uid}. Only made by hand in the
+    // Firebase console, never from the website or the app.
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function hasEmail() { return signedIn() && request.auth.token.email != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function pinPath() { return /databases/$(database)/documents/pins/$(myEmail()); }
+    // A PIN works if the admin made it for this email in the last 24 hours.
+    // The person never reads the PIN document: the rules compare it for them.
+    function pinGood(p) {
+      return hasEmail() && exists(pinPath())
+        && get(pinPath()).data.pin == p
+        && get(pinPath()).data.made > request.time.toMillis() - 86400000;
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // ---- Sign-up PINs. The admin invites an email and gets a 4 letter PIN to give them.
+    // They make their account, type the PIN, and only then does their AI key unlock for them.
+    // Nobody but the admin reads invites: the rules compare the PIN for them.
+    match /invites/{email} {
+      allow read, write: if isAdmin();
+    }
+    function inviteGood(code) {
+      return hasEmail() && exists(/databases/$(database)/documents/invites/$(myEmail()))
+        && get(/databases/$(database)/documents/invites/$(myEmail())).data.code == code
+        && get(/databases/$(database)/documents/invites/$(myEmail())).data.made > request.time.toMillis() - 604800000;
+    }
+    // Saved only if the PIN is right (a week to use it). The admin can also confirm someone by hand.
+    match /signups/{uid} {
+      allow read: if isKid(uid) || isAdmin();
+      allow create: if isAdmin() || (isKid(uid) && request.resource.data.email == myEmail()
+        && inviteGood(request.resource.data.code));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+    function confirmed(uid) {
+      return exists(/databases/$(database)/documents/signups/$(uid))
+        || exists(/databases/$(database)/documents/unlock/$(uid));
+    }
+    // The AI key for one person, by their email. They can read their own once they've confirmed their
+    // sign-up PIN (or already had a laptop before PINs existed). Only the admin writes.
+    match /keys/{email} {
+      allow read: if (hasEmail() && myEmail() == email && confirmed(request.auth.uid)) || isAdmin();
+      allow write: if isAdmin();
+    }
+    // One-use PINs for moving to another laptop. Admin only, both ways.
+    match /pins/{email} {
+      allow read, write: if isAdmin();
+    }
+    // "Please give me a PIN." The person writes with pin "", or tries a PIN (only saved if it's right).
+    match /downloadAsks/{uid} {
+      allow read: if isKid(uid) || isAdmin();
+      allow create, update: if isKid(uid)
+        && (request.resource.data.get('pin', '') == '' || pinGood(request.resource.data.pin));
+      allow delete: if isAdmin();
+    }
+    // Which laptop this account is on. First laptop: free (pin ""). Same laptop again: fine.
+    // Another laptop: needs a fresh PIN, and each PIN moves it once (the PIN is saved here,
+    // so the same PIN can't move it twice). The admin deletes it to reset.
+    match /unlock/{uid} {
+      allow read: if isKid(uid) || isAdmin();
+      allow create: if isKid(uid) && request.resource.data.pin == ''
+        && exists(/databases/$(database)/documents/signups/$(uid));
+      allow update: if isKid(uid) && (
+        (request.resource.data.device == resource.data.device && request.resource.data.pin == resource.data.pin)
+        || (request.resource.data.pin != resource.data.pin && pinGood(request.resource.data.pin)));
+      allow delete: if isAdmin();
+    }
+
+    // How a parent finds their student: the student's laptop writes
+    // parents/{parent email}/kids/{student uid}. Only that parent can read it.
+    // It grants nothing by itself: reading the student still needs the email
+    // in the student's own parentEmails (checked below).
+    match /parents/{email}/kids/{kid} {
+      allow read: if signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() == email;
+      allow create, update, delete: if signedIn() && request.auth.uid == kid;
+    }
+
+    // One document per student. The student owns it. A parent listed in parentEmails can read it.
+    match /kids/{uid} {
+      allow read: if isKid(uid)
+        || (signedIn() && request.auth.token.email != null
+            && request.auth.token.email.lower() in resource.data.parentEmails);
+      allow create, update: if isKid(uid);
+      allow delete: if false;
+
+      // Parent rules: only a parent writes them, the student's laptop reads them.
+      match /rules/{id} {
+        allow read: if isKid(uid) || isParentOf(uid);
+        allow write: if isParentOf(uid);
+      }
+      // One-off orders (close tabs, message, add a task from the website).
+      match /commands/{id} {
+        allow read, create, update: if isKid(uid) || isParentOf(uid);
+        allow delete: if isParentOf(uid);
+      }
+      // Parent talks to the tutor AI. Parent writes the message, the laptop writes the reply.
+      match /parentChat/{id} {
+        allow read, update: if isKid(uid) || isParentOf(uid);
+        allow create, delete: if isParentOf(uid);
+      }
+      // "Can I open YouTube?" The laptop asks, the parent answers.
+      match /requests/{id} {
+        allow read, update: if isKid(uid) || isParentOf(uid);
+        allow create: if isKid(uid);
+        allow delete: if isParentOf(uid);
+      }
+    }
+  }
+}

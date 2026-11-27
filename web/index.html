@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same design system as the desktop app (main.py): keep these values in step. */
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c1d22;--mute:#71747d;--accent:#2f6bff;--accent-dark:#1f55e0;--tint:#f1f5ff;--soft:#e9ebf0;--bad:#e5484d;--good:#2f9e6e;
+  --shadow:0 6px 28px rgba(20,30,60,.10);--ease:.18s ease}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Google Sans Flex","Google Sans","Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:22px 16px 96px}
+h1{font-size:22px;font-weight:700;margin:0}
+h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:30px 4px 10px}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:12px 0;box-shadow:var(--shadow)}
+input,select,button,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px 14px;border:2px solid transparent;border-radius:12px;background:var(--bg);margin:5px 0;outline:none;transition:border-color var(--ease),background var(--ease)}
+input:hover,select:hover,textarea:hover{border-color:var(--soft)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);background:#fff}
+button{padding:10px 16px;border:none;border-radius:12px;background:var(--soft);font-weight:500;cursor:pointer;transition:background var(--ease),transform var(--ease),box-shadow var(--ease),color var(--ease)}
+button:hover{background:#dde1e8}
+button:active{transform:scale(.97)}
+button.main{background:var(--accent);color:#fff;font-weight:600}
+button.main:hover{background:var(--accent-dark);box-shadow:0 6px 16px rgba(47,107,255,.3)}
+button.danger{background:#fdecec;color:var(--bad);font-weight:700}
+button.danger:hover{background:var(--bad);color:#fff}
+button.small{padding:6px 12px;font-size:14px}
+button.fab{flex:0 0 46px;width:46px;height:46px;border-radius:50%;padding:0;font-size:26px;line-height:1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}.row>button{flex:0 0 auto}
+.tabs{display:flex;gap:4px;margin:18px 0 6px;overflow-x:auto}
+.tabs button{background:none;color:var(--mute);font-weight:600;padding:8px 14px;white-space:nowrap}
+.tabs button:hover{background:var(--soft);color:var(--ink)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 10px rgba(20,30,60,.07)}
+.sec{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--mute);margin:14px 10px 4px}.sec:first-child{margin-top:2px}
+.task{display:flex;gap:12px;align-items:flex-start;padding:11px 10px;border-radius:12px;cursor:pointer;transition:background var(--ease),transform var(--ease)}
+.task:hover{background:var(--tint);transform:translateX(2px)}
+.task input{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:0 0 22px;margin:1px 0 0;padding:0;border:2px solid #c3c8d2;border-radius:50%;background:#fff;cursor:pointer;transition:all var(--ease)}
+.task input:hover{border-color:var(--accent)}
+.task input:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px #fff}
+.task.done span{text-decoration:line-through;color:var(--mute)}
+.line{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;font-size:15px;transition:background var(--ease)}
+.line:hover{background:var(--tint)}
+.line span:last-child{color:var(--mute);white-space:nowrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
+.pill.block{background:#fdecec;color:#a12727}.pill.allow{background:#e3f4ec;color:#1d6b49}
+#mail{position:fixed;right:16px;bottom:16px;max-width:320px;background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 10px 40px rgba(20,30,60,.18);display:none;cursor:pointer}
+.ring{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.err{color:var(--bad);min-height:20px}
+.hide{display:none!important}
+#face{transform-origin:50% 90%;animation:bob 3.2s ease-in-out infinite}
+#face.hop{animation:hop 1.1s ease-in-out}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes hop{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-14px) rotate(-8deg)}50%{transform:translateY(0)}75%{transform:translateY(-10px) rotate(8deg)}100%{transform:translateY(0) rotate(0)}}
+.opt-locked{color:#9aa0ab}
+.bubble{background:var(--bg);border-radius:14px;padding:10px 14px;margin:8px 0}.bubble.me{background:var(--tint);margin-left:14%}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:8px}
+label.task{font-size:16px;font-weight:400;color:var(--ink);margin:0}
+label.check{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;color:var(--ink);margin:8px 0;cursor:pointer}
+label.check input{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:0 0 20px;margin:0;padding:0;border:2px solid #c3c8d2;border-radius:6px;background:#fff;cursor:pointer;transition:all var(--ease)}
+label.check input:hover{border-color:var(--accent)}
+label.check input:checked{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px #fff}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between">
+    <div class="row" style="flex:1"><svg id="face" width="44" height="44" viewBox="0 0 100 100" style="flex:0 0 44px"></svg><div><h1 id="title">Tutor</h1><div class="mute" id="sub"></div></div></div>
+    <div class="row" style="flex:0 0 auto"><button id="adminBtn" class="small hide">Admin</button><button id="out" class="small hide">Sign out</button></div>
+  </div>
+
+  <section id="v-login" class="card hide">
+    <h2 style="margin-top:0" id="loginHead">Sign in</h2>
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <input id="pw2" type="password" placeholder="Type the password again" autocomplete="new-password" class="hide">
+    <div class="err" id="loginErr"></div>
+    <input id="signCode" class="hide" maxlength="4" placeholder="4-letter PIN from whoever invited you" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px">
+    <button class="main" id="go">Sign in</button>
+    <div class="row" style="margin-top:12px"><button class="small" id="goMode">New here? Create an account</button><button class="small" id="forgot">Forgot password?</button></div>
+  </section>
+
+  <section id="v-none" class="card hide">
+    <p><b>Your account is ready, but there's nothing here yet.</b></p>
+    <p class="mute">If you're the student: ask whoever set up the tutor to switch it on for this email, then refresh this page. Or sign in on the laptop where the tutor is installed.<br>
+    If you're a parent: ask the student to add your email in the tutor's Settings, under Parent.</p>
+    <div id="codeBox" class="hide" style="margin-top:12px">
+      <p><b>Got a 4-letter PIN?</b> Type it here.</p>
+      <div class="row"><input id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;max-width:140px"><button class="main" id="codeGo">Confirm</button></div>
+      <p class="mute" id="codeMsg"></p>
+    </div>
+  </section>
+
+  <section id="v-dl" class="hide">
+    <div class="card">
+      <h2 style="margin-top:0">Get your tutor app</h2>
+      <p id="dlLead" class="mute" style="margin-top:0">Your tutor lives on your Windows laptop. Get it once, then this website shows your day too.</p>
+      <div id="dlPinBox" class="hide">
+        <p class="mute" style="margin-top:0">This account already has the app on a laptop. To put it on another one you need a PIN from whoever set it up.</p>
+        <div class="row"><input id="dlPin" placeholder="PIN, like K7MP-Q2XD" autocomplete="off"><button id="dlPinGo" class="main">Check PIN</button></div>
+        <div class="row"><button id="dlAsk" class="small">Ask for a PIN</button><span class="mute" id="dlAskMsg"></span></div>
+        <div class="err" id="dlPinErr"></div>
+      </div>
+      <div id="dlGetBox">
+        <a id="dlLink" href="download/Tutor-Setup.zip" download><button class="main" style="width:100%;padding:14px;font-size:17px">Download for Windows</button></a>
+        <ol class="mute" style="padding-left:20px;margin:14px 0 0">
+          <li>Open your Downloads folder. Right-click <b>Tutor-Setup</b>, click <b>Extract All...</b>, then <b>Extract</b>.</li>
+          <li>Move the <b>Tutor</b> folder that comes out into Documents. Don't move it again after.</li>
+          <li>Open it and double-click <b>INSTALL</b>. If a blue box says "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Wait for the black window. Then sign in with this same email and password.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card" id="seeCard">
+      <h2 style="margin-top:0">What your tutor can see</h2>
+      <ul class="mute" style="padding-left:20px;margin:0">
+        <li>The names of the windows you have open (like the title of a YouTube video).</li>
+        <li>What you type into Google search (from the window name).</li>
+        <li>It does not record your screen, your typing, or your chats with friends.</li>
+        <li>If you add a parent's email, that parent can see the sites, YouTube titles and searches, and can block sites or close tabs. If you didn't add one, nobody can.</li>
+      </ul>
+    </div>
+    <div class="card" id="webCard">
+      <h2 style="margin-top:0">Or use it right here, no download</h2>
+      <p class="mute" style="margin-top:0">Your tasks, tutor chat and dress-up all work on this website. It can't see your other windows, so there's no watching or blocking. You can get the app later from the Account tab.</p>
+      <input id="wName" placeholder="Your first name" autocomplete="given-name">
+      <button class="main" id="webGo">Use the website</button> <span class="err" id="webErr"></span>
+    </div>
+    <div style="text-align:center"><button id="dlSkip" class="small">I already have it on this laptop</button></div>
+  </section>
+
+  <section id="v-admin" class="hide">
+    <div class="card">
+      <h2 style="margin-top:0">Invite someone</h2>
+      <p class="mute" style="margin-top:0">Type their email. You get a 4-letter PIN to give them. They go to this site, click New here, and use that email and PIN. Good for 7 days.</p>
+      <input id="iEmail" type="email" placeholder="Their email">
+      <input id="iKey" placeholder="Optional: an AI key for them (Groq or Gemini)" autocomplete="off">
+      <button class="main" id="iMake">Make the PIN</button> <span class="mute" id="iMsg"></span>
+      <div id="iList" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">AI keys for a person</h2>
+      <p class="mute" style="margin-top:0">Add as many as you like. Each one is a backup for the others. Gemini is the only one that can read the screen, so keep one Gemini key in the list. Their app loads them when they sign in. No keys in zips.</p>
+      <input id="aEmail" type="email" placeholder="Their email">
+      <input id="aKey" placeholder="Their AI key: Gemini or Groq (gsk_...)" autocomplete="off">
+      <button class="main" id="aSaveKey">Add key</button> <span class="mute" id="aKeyMsg"></span>
+      <div id="aKeys" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">PINs for a new laptop</h2>
+      <p class="mute" style="margin-top:0">A PIN works once, for 24 hours, for that email only.</p>
+      <div id="aAsks"></div>
+      <div class="row"><input id="aPinEmail" type="email" placeholder="Their email"><button id="aMakePin" class="main">Make a PIN</button></div>
+      <div id="aPinShow" class="hide" style="font-size:30px;font-weight:700;letter-spacing:.08em;margin:10px 0"></div>
+      <div class="mute" id="aPinFor"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">Laptops</h2>
+      <p class="mute" style="margin-top:0">Reset lets their next laptop in without a PIN.</p>
+      <div id="aLaptops"></div>
+    </div>
+    <button id="aBack" class="small">Back</button>
+  </section>
+
+  <section id="v-app" class="hide">
+    <div id="kidPick" class="hide"><select id="kids"></select></div>
+    <div class="tabs" id="tabs"></div>
+
+    <div id="t-today" class="hide">
+      <div class="card"><div id="tasks"></div>
+        <div class="row" style="margin-top:12px"><input id="newTask" placeholder="Add a task.  End with @friday for a date"><button id="addTask" class="main fab" title="Add it">+</button></div>
+        <div class="mute" id="syncNote">New tasks and ticks reach the laptop within about 20 seconds while it's on.</div></div>
+      <h2>Later</h2><div class="card" id="later"></div>
+      <h2>Weakest subject this week</h2><div class="card" id="weak"></div>
+      <h2>School</h2><div class="card" id="school"></div>
+    </div>
+
+    <div id="t-chat" class="hide">
+      <div class="card"><div id="wchat"><div class="mute">Say hi to your tutor.</div></div>
+        <div class="row" style="margin-top:10px"><input id="wmsg" placeholder="Say something to your tutor"><button id="wsend" class="main">Send</button></div>
+        <div class="mute" id="wnote"></div></div>
+    </div>
+
+    <div id="t-watch" class="hide">
+      <div class="card" id="statusCard"></div>
+      <div id="requests"></div>
+      <h2>Do something now</h2>
+      <div class="card">
+        <div class="row"><input id="closeSite" placeholder="e.g. youtube"><button id="closeNow" class="danger">Close tabs now</button></div>
+        <input id="instead" placeholder="What to do instead (optional)">
+        <div class="row"><input id="msg" placeholder="Message for them"><button id="sendMsg">Send</button></div>
+      </div>
+      <h2>Rules</h2>
+      <div class="card">
+        <div class="row">
+          <select id="rType"><option value="block_site">Block a site</option><option value="ban_channel">Ban YouTube channel or words</option><option value="approve_youtube">Ask me before YouTube opens</option></select>
+          <input id="rTarget" placeholder="e.g. tiktok">
+        </div>
+        <div class="row">
+          <select id="rWhen"><option value="60">For 1 hour</option><option value="180">For 3 hours</option><option value="tasks">Until today's tasks are done</option><option value="repeat">Every day between...</option><option value="forever">Until I remove it</option></select>
+          <input id="rFrom" placeholder="from 4pm" class="hide"><input id="rTo" placeholder="to 7pm" class="hide">
+        </div>
+        <label class="check"><input type="checkbox" id="rBlack"> Black out the screen instead of just closing the tab</label>
+        <input id="rInstead" placeholder="What to do instead (optional)">
+        <button class="main" id="addRule">Add rule</button>
+        <div id="rules" style="margin-top:10px"></div>
+      </div>
+      <h2>Ask the tutor</h2>
+      <div class="card"><div id="pchat"></div>
+        <div class="row"><input id="pmsg" placeholder="e.g. how did today go?"><button id="psend" class="main">Send</button></div>
+        <div class="mute">The laptop answers, so it needs to be on. Rules it suggests show here with an Apply button.</div></div>
+    </div>
+
+    <div id="t-time" class="hide">
+      <div class="card"><div class="ring"><svg id="ring" width="190" height="190" viewBox="0 0 200 200"></svg>
+        <div><div class="row"><button id="bUseful" class="small">Useful time</button><button id="bWasted" class="small">Wasted time</button></div><div id="ringList" style="margin-top:10px;min-width:210px"></div></div></div></div>
+      <h2>YouTube today</h2><div class="card" id="yt"></div>
+      <h2>Google searches today</h2><div class="card" id="searches"></div>
+    </div>
+
+    <div id="t-tutor" class="hide">
+      <div class="card">
+        <label>Name<input id="tName"></label>
+        <label>Shape<select id="tShape"><option>circle</option><option>square</option><option>cat</option></select></label>
+        <label>Colour<input id="tColour" type="color" style="height:44px"></label>
+        <label>Eyes<select id="tEyes"></select></label>
+        <label>Hat or extra<select id="tAcc"></select></label>
+        <label>Victory move<select id="tCel"></select></label>
+        <label>Confetti<select id="tConf"></select></label>
+        <label>Personality<input id="tPers" list="pers"><datalist id="pers"><option>hype friend</option><option>blunt</option><option>calm</option><option>strict coach</option></datalist></label>
+        <label>Your own rules<textarea id="tRules" rows="2" placeholder="e.g. call me bestie"></textarea></label>
+        <button class="main" id="saveTutor">Save</button> <span class="mute" id="tutorSaved"></span>
+      </div>
+      <div class="card"><b>Want more to dress up with?</b>
+        <div class="mute">A parent decides. They can see how your day went before they say yes.</div>
+        <div class="row"><select id="tAsk"></select><button id="tAskGo" class="main">Ask my parent</button></div>
+        <div class="mute" id="tAskMsg"></div></div>
+    </div>
+
+    <div id="t-me" class="hide">
+      <div class="card"><div id="who" class="mute"></div>
+        <input id="newPw" type="password" placeholder="New password (6 or more characters)" autocomplete="new-password">
+        <button id="changePw" class="main">Change password</button> <span class="err" id="pwMsg"></span></div>
+      <div class="card hide" id="parentCard"><b>Your parent</b><div class="mute">They get asked before you unlock new things, and can see how your day went.</div>
+        <input id="pEmail" type="email" placeholder="Parent's email"><button id="pSave" class="small">Save</button> <span class="mute" id="pMsg"></span></div>
+      <div class="card" id="againCard"><b>The app on another laptop</b><div class="mute">Needs a PIN from whoever set this up.</div>
+        <button id="getAgain" class="small" style="margin-top:8px">Get the app again</button></div>
+    </div>
+  </section>
+</main>
+<div id="mail"></div>
+<canvas id="confetti"></canvas>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// am/pm, never 24 hour: 8:10pm, 4pm
+const t12 = d => { const h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
+const hm12 = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); if (!m) return esc(s); const d = new Date(); d.setHours(+m[1], +m[2]); return t12(d); };
+// "4pm", "4:30 pm", "16:00" -> "16:00" (stored like the laptop stores it)
+const to24 = s => { const m = /^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i.exec((s || "").trim()); if (!m || (!m[2] && !m[3])) return null;
+  let h = +m[1]; const mi = +(m[2] || 0), ap = (m[3] || "").toLowerCase();
+  if (ap) { if (h < 1 || h > 12) return null; h = h % 12 + (ap === "pm" ? 12 : 0); }
+  return h > 23 || mi > 59 ? null : String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0"); };
+const nday = s => { const d = new Date((s || "") + "T12:00"); return isNaN(d) ? esc(s) : d.toLocaleDateString([], {weekday: "short", day: "numeric", month: "short"}); };
+const cap = s => String(s || "").charAt(0).toUpperCase() + String(s || "").slice(1);
+const mins = s => { s = Math.round((s || 0) / 60); return s >= 60 ? Math.floor(s / 60) + "h " + (s % 60) + "m" : s + "m"; };
+// Same list as CUSTOM in tutor/core.py. tests/test_website.py checks they match.
+const CUSTOM = {"eyes": [["dots", "Dots", true], ["happy", "Happy", true], ["sparkle", "Sparkle", false], ["star", "Star eyes", false]], "accessory": [["none", "Nothing", true], ["bow", "Bow", false], ["cap", "Cap", false], ["glasses", "Glasses", false], ["headphones", "Headphones", false], ["crown", "Crown", false], ["partyhat", "Party hat", false], ["halo", "Halo", false]], "celebrate": [["hooray", "Hooray jump", true], ["spin", "Spin", false], ["dance", "Dance", false], ["flip", "Backflip", false]], "confetti": [["classic", "Classic", true], ["pastel", "Pastel", false], ["gold", "Gold", false], ["rainbow", "Rainbow", false]]};
+const CUSTOM_NAMES = {"eyes": "Eyes", "accessory": "Hat or extra", "celebrate": "Victory move", "confetti": "Confetti"};
+const CONFETTI = {"classic": ["#2f6bff", "#ff6fae", "#14b8a6", "#2f9e6e", "#5ec8f2", "#ff9fc8"], "pastel": ["#ffd6e8", "#d6e9ff", "#d9f7e6", "#fff1c9", "#e6dcff"], "gold": ["#ffc928", "#ffe08a", "#f2a03d", "#fff3c4", "#e0a800"], "rainbow": ["#e5484d", "#f2a03d", "#ffc928", "#2f9e6e", "#2f6bff", "#8b5cf6"]};
+const USEFUL = ["classroom","calendar","gmail","docs","search","tutor","school"];
+const WASTED = ["youtube","tiktok","instagram","netflix","roblox","discord","twitch","snapchat"];
+let kidHasDoc = false, chatLog = [], keyDoc = null;
+let db, auth, user, role, kidId, kid = {}, unsub = [], ringMode = "useful", seenMail = null, isAdmin = false, lastView = "v-none", adminUnsub = [];
+
+function show(id) { ["v-login","v-none","v-app","v-dl","v-admin"].forEach(v => $(v).classList.toggle("hide", v !== id)); }
+
+const isOpen = (kind, key) => (CUSTOM[kind] || []).some(r => r[0] === key && (r[2] || (kid.unlocked || []).includes(kind + ":" + key)));
+function look(t) {
+  t = t || {}; const o = {shape: ["circle", "square", "cat"].includes(t.shape) ? t.shape : "circle", colour: /^#[0-9a-f]{6}$/i.test(t.colour || "") ? t.colour : "#ff6fae"};
+  for (const k in CUSTOM) o[k] = isOpen(k, t[k]) ? t[k] : CUSTOM[k][0][0];
+  return o;
+}
+function face(t) {
+  const L = look(t), c = L.colour; let s;
+  if (L.shape === "square") s = `<rect x="6" y="10" width="88" height="86" rx="20" fill="${c}"/>`;
+  else if (L.shape === "cat") s = `<polygon points="12,52 20,6 42,32" fill="${c}"/><polygon points="88,52 80,6 58,32" fill="${c}"/><ellipse cx="50" cy="61" rx="42" ry="35" fill="${c}"/>`;
+  else s = `<circle cx="50" cy="54" r="42" fill="${c}"/>`;
+  const y = L.shape === "cat" ? 60 : 50, top = L.shape === "cat" ? 20 : 12, ink = "#1c1d22";
+  const eye = x => L.eyes === "happy" ? `<path d="M${x - 6} ${y + 3} Q${x} ${y - 7} ${x + 6} ${y + 3}" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`
+    : L.eyes === "star" ? `<polygon points="${[0,1,2,3,4,5,6,7,8,9].map(i => { const a = (-90 + i * 36) * Math.PI / 180, r = i % 2 ? 3.6 : 8; return (x + Math.cos(a) * r).toFixed(1) + "," + (y + Math.sin(a) * r).toFixed(1); }).join(" ")}" fill="#ffc928"/>`
+    : `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="6" fill="${ink}"/>` + (L.eyes === "sparkle" ? `<circle cx="${x + 1.6}" cy="${y - 2.4}" r="1.8" fill="#fff"/>` : "");
+  const acc = {
+    bow: `<polygon points="68,${top + 4} 84,${top - 4} 84,${top + 12}" fill="#ff4f81"/><polygon points="68,${top + 4} 52,${top - 4} 52,${top + 12}" fill="#ff4f81"/><circle cx="68" cy="${top + 4}" r="4" fill="#d93a69"/>`,
+    cap: `<path d="M24 ${top + 14} Q26 ${top - 12} 50 ${top - 10} Q74 ${top - 12} 76 ${top + 14} Z" fill="#2f6bff"/><rect x="52" y="${top + 8}" width="34" height="6" rx="3" fill="#1f55e0"/>`,
+    glasses: `<circle cx="36" cy="${y}" r="10" fill="rgba(255,255,255,.3)" stroke="#22252c" stroke-width="3"/><circle cx="64" cy="${y}" r="10" fill="rgba(255,255,255,.3)" stroke="#22252c" stroke-width="3"/><line x1="46" y1="${y}" x2="54" y2="${y}" stroke="#22252c" stroke-width="3"/>`,
+    headphones: `<path d="M10 52 A40 40 0 0 1 90 52" fill="none" stroke="#2b2d36" stroke-width="5" stroke-linecap="round"/><rect x="5" y="46" width="12" height="24" rx="5" fill="#ff5c8a"/><rect x="83" y="46" width="12" height="24" rx="5" fill="#ff5c8a"/>`,
+    crown: `<polygon points="28,${top + 6} 28,${top - 14} 39,${top - 4} 50,${top - 18} 61,${top - 4} 72,${top - 14} 72,${top + 6}" fill="#ffc928"/><circle cx="50" cy="${top - 2}" r="3" fill="#e5484d"/>`,
+    partyhat: `<g transform="rotate(14 60 ${top + 4})"><polygon points="42,${top + 4} 78,${top + 4} 60,${top - 36}" fill="#8b5cf6"/><polygon points="49,${top - 10} 71,${top - 10} 67,${top - 20} 53,${top - 20}" fill="#ffc928"/><circle cx="60" cy="${top - 37}" r="4" fill="#ff4f81"/></g>`,
+    halo: `<ellipse cx="50" cy="${top - 14}" rx="18" ry="6" fill="none" stroke="#ffc928" stroke-width="4"/>`}[L.accessory] || "";
+  $("face").innerHTML = s + `<ellipse cx="22" cy="${y + 12}" rx="6" ry="4" fill="rgba(255,120,150,.35)"/><ellipse cx="78" cy="${y + 12}" rx="6" ry="4" fill="rgba(255,120,150,.35)"/>` + eye(36) + eye(64)
+    + `<path d="M43 ${y + 17} Q50 ${y + 24} 57 ${y + 17}" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>` + acc;
+}
+
+function start() {
+  const cfg = window.FIREBASE_CONFIG || {};
+  face();
+  if (!cfg.apiKey || !cfg.projectId) { show("v-none"); $("v-none").innerHTML = "<p><b>This website isn't set up yet.</b></p><p class='mute'>firebase-config.js is empty.</p>"; return; }
+  firebase.initializeApp(cfg); auth = firebase.auth(); db = firebase.firestore();
+  auth.onAuthStateChanged(u => { user = u; u ? enter() : (stop(), $("out").classList.add("hide"), $("adminBtn").classList.add("hide"), $("loginErr").style.color = "", show("v-login")); });
+}
+function stop() { unsub.forEach(f => f()); unsub = []; adminUnsub.forEach(f => f()); adminUnsub = []; }
+
+let making = false, pendingCode = "";
+// Confirms a 4-letter PIN for the signed-in account. True when it worked.
+async function sendCode(code) {
+  try { await db.doc("signups/" + user.uid).set({email: myEmail(), code: code, at: Math.floor(Date.now() / 1000)}); return true; }
+  catch (e) { return false; }
+}
+function loginMode(on) {
+  making = on; $("pw2").classList.toggle("hide", !on); $("signCode").classList.toggle("hide", !on); $("loginHead").textContent = on ? "Create your account" : "Sign in";
+  $("go").textContent = on ? "Create account" : "Sign in"; $("goMode").textContent = on ? "I already have an account" : "New here? Create an account";
+  $("pw").autocomplete = on ? "new-password" : "current-password"; $("loginErr").textContent = "";
+}
+$("goMode").onclick = () => loginMode(!making);
+const authMsg = e => ({"auth/email-already-in-use": "That email already has an account. Click 'I already have an account' and sign in.",
+  "auth/invalid-email": "That doesn't look like an email.", "auth/weak-password": "Pick a password with 6 or more characters.",
+  "auth/too-many-requests": "Too many tries. Wait a minute and try again.", "auth/network-request-failed": "No internet right now."}[e && e.code] || (making ? "Couldn't make the account. Try again." : "Wrong email or password."));
+$("go").onclick = () => {
+  const e = $("email").value.trim(), p = $("pw").value;
+  if (!making) return auth.signInWithEmailAndPassword(e, p).catch(x => $("loginErr").textContent = authMsg(x));
+  if (!e.includes("@")) { $("loginErr").textContent = "Type your email."; return; }
+  if (p.length < 6) { $("loginErr").textContent = "Pick a password with 6 or more characters."; return; }
+  if (p !== $("pw2").value) { $("loginErr").textContent = "The two passwords don't match."; return; }
+  const code = $("signCode").value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(code)) { $("loginErr").textContent = "Type the 4-letter PIN you were given. Letters only, 4 of them."; return; }
+  pendingCode = code;
+  auth.createUserWithEmailAndPassword(e, p).catch(x => { pendingCode = ""; $("loginErr").textContent = authMsg(x); });
+};
+$("forgot").onclick = () => {
+  const e = $("email").value.trim(); if (!e.includes("@")) { $("loginErr").textContent = "Type your email above first."; return; }
+  auth.sendPasswordResetEmail(e).then(() => { $("loginErr").style.color = "#2f9e6e"; $("loginErr").textContent = "If that email has an account, a reset link is on its way."; })
+    .catch(() => { $("loginErr").style.color = ""; $("loginErr").textContent = "Couldn't send that. Check the email."; });
+};
+$("pw").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
+$("pw2").onkeydown = e => { if (e.key === "Enter") $("go").click(); };
+$("out").onclick = () => auth.signOut();
+
+const myEmail = () => (user.email || "").toLowerCase();
+async function enter() {
+  $("out").classList.remove("hide"); $("who").textContent = "Signed in as " + user.email;
+  const adm = await db.doc("admins/" + user.uid).get().catch(() => null);
+  isAdmin = !!(adm && adm.exists); $("adminBtn").classList.toggle("hide", !isAdmin);
+  let codeBad = false;
+  if (pendingCode) { const c = pendingCode; pendingCode = ""; codeBad = !(await sendCode(c)); }
+  const mine = await db.doc("kids/" + user.uid).get().catch(() => null);
+  const key = await db.doc("keys/" + myEmail()).get().catch(() => null);
+  kidHasDoc = !!(mine && mine.exists); keyDoc = key && key.exists ? key.data() : null;
+  // A student is someone the admin gave a key to, or who already has a tutor page.
+  // Students without the desktop app see the Download page first. Parents never do.
+  if ((mine && mine.exists) || (key && key.exists)) {
+    const lap = await db.doc("unlock/" + user.uid).get().catch(() => null);
+    const onWeb = mine && mine.exists && (mine.data() || {}).webOnly;
+    if (!(lap && lap.exists) && !onWeb && sessionStorage.getItem("skipDl") !== user.uid) return showDownload(false);
+  }
+  if (mine && mine.exists) { role = "kid"; return open(user.uid); }
+  // A parent finds their students through parents/{email}/kids, which each student's laptop writes.
+  const links = await db.collection("parents/" + user.email.toLowerCase() + "/kids").get().catch(() => null);
+  const kids = [];
+  for (const l of (links ? links.docs : [])) {
+    const k = await db.doc("kids/" + l.id).get().catch(() => null);
+    if (k && k.exists) kids.push({id: l.id, name: (k.data() || {}).name || l.data().name || "Student"});
+  }
+  if (kids.length) {
+    role = "parent";
+    $("kids").innerHTML = kids.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("");
+    $("kidPick").classList.toggle("hide", kids.length < 2);
+    $("kids").onchange = () => open($("kids").value);
+    return open(kids[0].id);
+  }
+  if (isAdmin) return openAdmin();
+  show("v-none");
+  $("codeBox").classList.toggle("hide", false);
+  $("codeMsg").textContent = codeBad ? "Account made, but that PIN didn't work. Ask for a new PIN, then type it here." : "";
+}
+$("codeGo").onclick = async () => {
+  const c = $("codeIn").value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(c)) { $("codeMsg").textContent = "The PIN is 4 letters."; return; }
+  $("codeMsg").textContent = "Checking...";
+  if (await sendCode(c)) { $("codeIn").value = ""; enter(); } else $("codeMsg").textContent = "That PIN didn't work. It may be wrong or older than 7 days. Ask for a new one.";
+};
+$("codeIn").onkeydown = e => { if (e.key === "Enter") $("codeGo").click(); };
+
+// ---- Download page. again = this account already has the app somewhere, so a PIN is needed.
+function showDownload(again) {
+  stop(); lastView = "v-none"; show("v-dl");
+  $("dlPinBox").classList.toggle("hide", !again); $("dlGetBox").classList.toggle("hide", again); $("webCard").classList.toggle("hide", again || !!kidHasDoc);
+  $("dlLead").classList.toggle("hide", again); $("dlSkip").textContent = again ? "Back" : "I already have it on this laptop";
+  $("dlPinErr").textContent = ""; $("dlAskMsg").textContent = ""; $("dlPin").value = "";
+}
+$("webGo").onclick = async () => {
+  const name = $("wName").value.trim(); if (!name) { $("webErr").textContent = "Type your first name."; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  try { await db.doc("kids/" + user.uid).set({name: name, nickname: "", webOnly: true, day: today, updated: Date.now() / 1000,
+      tutor: {name: "Momo", shape: "circle", colour: "#ff6fae", personality: "hype friend", rules: ""}, tutor_at: Date.now() / 1000,
+      tasks: [], later: [], parentEmails: [], unlocked: [], usage: {}, youtube: [], searches: [], weak: {}, classroom: [], calendar: []});
+    try { sessionStorage.setItem("skipDl", user.uid); } catch (e) {} $("webErr").textContent = ""; enter();
+  } catch (e) { $("webErr").textContent = "Couldn't start. Try again."; }
+};
+$("dlSkip").onclick = () => { try { sessionStorage.setItem("skipDl", user.uid); } catch (e) {} enter(); };
+$("getAgain").onclick = async () => {
+  // first laptop is free. Only an account that already has one needs a PIN.
+  const lap = await db.doc("unlock/" + user.uid).get().catch(() => null);
+  showDownload(!!(lap && lap.exists));
+};
+const cleanPin = s => (s || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+$("dlPinGo").onclick = async () => {
+  const pin = cleanPin($("dlPin").value); if (!pin) { $("dlPinErr").textContent = "Type the PIN first."; return; }
+  // The rules only let this save if the PIN is right, so a yes from Firebase means it's right.
+  try { await db.doc("downloadAsks/" + user.uid).set({email: myEmail(), at: Math.floor(Date.now() / 1000), pin: pin, why: "checked a PIN"}, {merge: true});
+    $("dlPinErr").textContent = ""; $("dlGetBox").classList.remove("hide"); $("dlPinBox").classList.add("hide");
+    $("dlLead").classList.remove("hide"); $("dlLead").textContent = "PIN worked. On the new laptop, the app asks for the same PIN once.";
+  } catch (e) { $("dlPinErr").textContent = "That PIN didn't work. It may be wrong, older than a day, or for another email."; }
+};
+$("dlAsk").onclick = async () => {
+  try { await db.doc("downloadAsks/" + user.uid).set({email: myEmail(), at: Math.floor(Date.now() / 1000), pin: "", why: "new laptop", name: kid.name || ""}, {merge: true});
+    $("dlAskMsg").textContent = "Asked. You'll be sent a PIN."; } catch (e) { $("dlAskMsg").textContent = "Couldn't ask just now. Try again."; }
+};
+
+// ---- Admin page: keys, PINs, laptops
+function openAdmin() {
+  stop(); adminUnsub.forEach(f => f()); adminUnsub = []; show("v-admin");
+  adminUnsub.push(db.collection("keys").onSnapshot(s => {
+    $("aKeys").innerHTML = s.docs.map(d => { const list = keyList(d.data());
+      return `<div style="margin:8px 0"><b>${esc(d.id)}</b>` + list.map((k, i) => `<div class="line"><span class="mute">${k.provider === "groq" ? "Groq" : "Gemini (screen reading)"} key ...${esc(k.key.slice(-4))}</span><span><button class="small" data-k="${esc(d.id)}" data-i="${i}">Remove</button></span></div>`).join("") + `</div>`; }).join("");
+    $("aKeys").querySelectorAll("button").forEach(b => b.onclick = () => removeKey(b.dataset.k, +b.dataset.i));
+  }, () => $("aKeys").textContent = "Can't read keys. Check the rules were published."));
+  adminUnsub.push(db.collection("invites").onSnapshot(s => {
+    $("iList").innerHTML = s.docs.map(d => { const x = d.data(), old = Date.now() - (x.made || 0) > 7 * 864e5;
+      return `<div class="line"><span>${esc(d.id)} <span class="mute">PIN <b>${esc(x.code || "")}</b>${old ? ", too old" : ""}</span></span><span><button class="small" data-e="${esc(d.id)}">Remove</button></span></div>`; }).join("");
+    $("iList").querySelectorAll("button").forEach(b => b.onclick = () => db.doc("invites/" + b.dataset.e).delete());
+  }, () => $("iList").textContent = "Can't read invites. Check the rules were published."));
+  adminUnsub.push(db.collection("downloadAsks").onSnapshot(s => {
+    const open = s.docs.filter(d => !d.data().pin && !d.data().done);
+    $("aAsks").innerHTML = open.map(d => `<div class="line"><span>${esc(d.data().name || d.data().email)} <span class="mute">wants a PIN, ${esc(d.data().why || "")}</span></span><span><button class="small main" data-e="${esc(d.data().email)}" data-u="${d.id}">Make PIN</button></span></div>`).join("");
+    $("aAsks").querySelectorAll("button").forEach(b => b.onclick = () => makePin(b.dataset.e, b.dataset.u));
+  }));
+  adminUnsub.push(db.collection("unlock").onSnapshot(s => {
+    $("aLaptops").innerHTML = s.docs.map(d => { const x = d.data(); return `<div class="line"><span>${esc(x.email || d.id)} <span class="mute">app ${esc(x.version || "?")}, seen ${x.at ? nday(new Date(x.at * 1000).toISOString().slice(0, 10)) : "?"}</span></span><span><button class="small" data-u="${d.id}">Reset</button></span></div>`; }).join("") || "<div class='mute'>No laptops yet.</div>";
+    $("aLaptops").querySelectorAll("button").forEach(b => b.onclick = () => { if (confirmText("Reset this laptop? Their next laptop gets in without a PIN.")) db.doc("unlock/" + b.dataset.u).delete(); });
+  }));
+}
+const confirmText = q => window.confirm(q);
+$("adminBtn").onclick = () => openAdmin();
+$("aBack").onclick = () => { adminUnsub.forEach(f => f()); adminUnsub = []; enter(); };
+// A key doc holds a list. Older docs held just one key in `gemini`, and still do for apps from before the list.
+function keyList(d) {
+  const out = []; ((d && d.keys) || []).forEach(k => k && k.key && out.push({key: k.key, provider: k.provider || (k.key.startsWith("gsk_") ? "groq" : "gemini"), model: k.model || ""}));
+  if (!out.length && d && d.gemini) out.push({key: d.gemini, provider: d.provider || (d.gemini.startsWith("gsk_") ? "groq" : "gemini"), model: d.model || ""});
+  return out;
+}
+const newKey = k => { const g = k.startsWith("gsk_"); return {key: k, provider: g ? "groq" : "gemini", model: g ? "openai/gpt-oss-120b" : "gemini-2.5-flash"}; };
+// Writes the list, and mirrors one key into the old fields (the Gemini one if there is one) so older apps still work.
+function keyDocFor(list) {
+  const first = list.find(k => k.provider === "gemini") || list[0];
+  return {keys: list.map(k => ({key: k.key, provider: k.provider, model: k.model, label: "", set: Date.now()})), gemini: first.key, provider: first.provider, model: first.model, set: Date.now()};
+}
+async function addKey(email, k) {
+  const snap = await db.doc("keys/" + email).get().catch(() => null);
+  const list = keyList(snap && snap.exists ? snap.data() : null);
+  if (list.some(x => x.key === k)) return "had";
+  list.push(newKey(k)); await db.doc("keys/" + email).set(keyDocFor(list)); return list.length;
+}
+async function removeKey(email, i) {
+  const snap = await db.doc("keys/" + email).get(), list = keyList(snap.data());
+  if (!confirmText("Remove this key for " + email + "?")) return;
+  list.splice(i, 1); if (list.length) await db.doc("keys/" + email).set(keyDocFor(list)); else await db.doc("keys/" + email).delete();
+}
+const goodKey = k => k.length >= 20 && !/\s/.test(k);
+$("aSaveKey").onclick = async () => {
+  const e = $("aEmail").value.trim().toLowerCase(), k = $("aKey").value.trim();
+  if (!e.includes("@")) { $("aKeyMsg").textContent = "Type their email."; return; }
+  if (!goodKey(k)) { $("aKeyMsg").textContent = "That doesn't look like a whole key. Copy it again, with no spaces."; return; }
+  try { const n = await addKey(e, k);
+    $("aKeyMsg").textContent = n === "had" ? "They already have that key." : "Added. " + e + " now has " + n + " key" + (n === 1 ? "" : "s") + "."; $("aKey").value = ""; }
+  catch (x) { $("aKeyMsg").textContent = "Firebase said no. Is your admins document there?"; }
+};
+// 4 letters, no look-alikes (no I, L or O).
+function newCode() { const abc = "ABCDEFGHJKMNPQRSTUVWXYZ", a = new Uint32Array(4); crypto.getRandomValues(a); return Array.from(a, n => abc[n % abc.length]).join(""); }
+$("iMake").onclick = async () => {
+  const e = $("iEmail").value.trim().toLowerCase(), k = $("iKey").value.trim();
+  if (!e.includes("@")) { $("iMsg").textContent = "Type their email."; return; }
+  if (k && !goodKey(k)) { $("iMsg").textContent = "That AI key doesn't look whole. Copy it again, or leave it empty."; return; }
+  const code = newCode();
+  try { await db.doc("invites/" + e).set({code: code, made: Date.now()}); if (k) await addKey(e, k);
+    $("iMsg").innerHTML = "Give " + esc(e) + " this PIN: <b style='letter-spacing:3px'>" + code + "</b>"; $("iEmail").value = ""; $("iKey").value = ""; }
+  catch (x) { $("iMsg").textContent = "Firebase said no. Is your admins document there?"; }
+};
+// 8 letters and numbers with no look-alikes (no O/0, I/1/L), shown as ABCD-EFGH.
+function newPin() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", a = new Uint32Array(8); crypto.getRandomValues(a);
+  const s = Array.from(a, n => abc[n % abc.length]).join(""); return s.slice(0, 4) + "-" + s.slice(4);
+}
+async function makePin(email, askId) {
+  email = (email || "").trim().toLowerCase(); if (!email.includes("@")) { $("aPinFor").textContent = "Type their email."; return; }
+  const pin = newPin();
+  try { await db.doc("pins/" + email).set({pin: pin, made: Date.now()});
+    if (askId) await db.doc("downloadAsks/" + askId).delete().catch(() => {});
+    $("aPinShow").textContent = pin; $("aPinShow").classList.remove("hide");
+    $("aPinFor").textContent = "PIN for " + email + ". Works once, until " + t12(new Date(Date.now() + 86400000)) + " tomorrow. Tell them by message or out loud.";
+  } catch (x) { $("aPinFor").textContent = "Firebase said no. Is your admins document there?"; }
+}
+$("aMakePin").onclick = () => makePin($("aPinEmail").value);
+
+async function open(id) {
+  stop(); kidId = id; seenMail = null; $("mail").style.display = "none";
+  if (role === "kid") { const first = await db.doc("kids/" + id).get().catch(() => null); kid = (first && first.data()) || {}; if (kid.webOnly) await rollDay(); }
+  show("v-app");
+  const tabs = role === "kid" ? (kid && kid.webOnly ? [["today","Today"],["chat","Chat"],["tutor","My tutor"],["me","Account"]] : [["today","Today"],["time","My time"],["tutor","My tutor"],["me","Account"]])
+                              : [["watch","Now"],["time","Time"],["today","Tasks"],["me","Account"]];
+  $("tabs").innerHTML = tabs.map(t => `<button data-t="${t[0]}">${t[1]}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => tab(b.dataset.t));
+  tab(tabs[0][0]);
+  const ref = db.doc("kids/" + id);
+  unsub.push(ref.onSnapshot(s => { kid = s.data() || {}; draw(); }));
+  if (role === "kid" && kid.webOnly) unsub.push(ref.collection("requests").onSnapshot(s => s.docs.forEach(unlockAnswered)));
+  if (role === "parent") {
+    unsub.push(ref.collection("rules").onSnapshot(s => drawRules(s.docs)));
+    unsub.push(ref.collection("requests").onSnapshot(s => drawRequests(s.docs)));
+    unsub.push(ref.collection("parentChat").onSnapshot(s => drawChat(s.docs)));
+  }
+}
+// Web-only students have no laptop to hear a parent's answer, so the page takes it in.
+async function unlockAnswered(d) {
+  const r = d.data(); if (r.kind !== "unlock" || !r.answer || r.seen) return;
+  await d.ref.update({seen: true});
+  const ref = db.doc("kids/" + kidId), k = ((await ref.get()).data()) || {}, label = (r.label || "").split(": ").pop(), note = r.note ? " They said: " + r.note : "";
+  if (r.answer === "yes") {
+    const [kind, key] = (r.item || "").split(":"), have = (k.unlocked || []).includes(r.item) ? k.unlocked : (k.unlocked || []).concat([r.item]);
+    const tutor = Object.assign({}, k.tutor || {}); if (CUSTOM[kind]) tutor[kind] = key;
+    await ref.update({unlocked: have, tutor: tutor, tutor_at: Date.now() / 1000}); hop();
+    $("mail").innerHTML = `<b>Your parent said yes</b><br>${esc(label)} is yours.${esc(note)}`;
+  } else $("mail").innerHTML = `<b>Not yet</b><br>${esc(label)}.${esc(note || " Keep it up and ask again.")}`;
+  $("mail").style.display = "block"; $("mail").onclick = () => $("mail").style.display = "none"; setTimeout(() => $("mail").style.display = "none", 12000);
+}
+function tab(name) {
+  ["today","watch","time","tutor","me","chat"].forEach(t => $("t-" + t).classList.toggle("hide", t !== name));
+  $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === name));
+}
+
+function draw() {
+  face(kid.tutor); const t = kid.tutor || {};
+  const who = kid.nickname || kid.name || "";
+  $("title").textContent = role === "kid" ? (t.name || "Tutor") + " and " + who : (kid.name || "Student") + "'s tutor";
+  const age = kid.updated ? Math.round(Date.now() / 1000 - kid.updated) : null;
+  $("sub").textContent = age == null ? "" : age < 90 ? "Laptop is on" : "Laptop last seen " + new Date(kid.updated * 1000).toLocaleDateString([], {weekday: "short"}) + " " + t12(new Date(kid.updated * 1000));
+  const mine = role === "kid";
+  $("syncNote").classList.toggle("hide", !!kid.webOnly); $("parentCard").classList.toggle("hide", !(mine && kid.webOnly));
+  if (mine && kid.webOnly && document.activeElement !== $("pEmail")) $("pEmail").value = (kid.parentEmails || [])[0] || "";
+  const all = kid.tasks || [], rowOf = x => `<label class="task ${x.done ? "done" : ""}"><input type="checkbox" data-id="${x.id}" ${x.done ? "checked" : ""}><span>${esc(x.text)}</span></label>`;
+  const part = (name, list) => list.length ? `<div class="sec">${name}</div>` + list.map(rowOf).join("") : "";
+  $("tasks").innerHTML = part("TO DO", all.filter(x => !x.daily && !x.done)) + part("DAILY", all.filter(x => x.daily)) + part("DONE", all.filter(x => !x.daily && x.done)) || "<div class='mute'>Nothing on today's list.</div>";
+  $("tasks").querySelectorAll("input").forEach(c => c.onchange = () => {
+    c.parentElement.classList.toggle("done", c.checked);
+    if (c.checked) { const r = c.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2); hop(); }
+    if (mine && kid.webOnly) tickDirect(+c.dataset.id, c.checked); else order({type: "tick", id: +c.dataset.id, on: c.checked}); });
+  $("later").innerHTML = (kid.later || []).map(x => `<div class="line"><span>${esc(x.text)}</span><span>${nday(x.due)}</span></div>`).join("") || "<div class='mute'>Nothing later.</div>";
+  const w = kid.weak || {};
+  $("weak").innerHTML = w.subject ? `<b>${esc(w.subject)}</b><ul style="margin:6px 0 0 18px;padding:0">${(w.points || []).map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : "<div class='mute'>Not set this week. The tutor asks for exact points.</div>";
+  $("school").innerHTML = [["Classroom, due soon", kid.classroom], ["Calendar today", kid.calendar]].map(([h, l]) => `<div class="mute">${h}</div>` + ((l || []).map(x => `<div class="line"><span>${esc(x)}</span><span></span></div>`).join("") || "<div class='line'><span>Nothing</span><span></span></div>")).join("");
+  const left = (kid.tasks || []).filter(x => !x.done && !x.daily).length;
+  const ytNow = (kid.youtube || []).slice(-1)[0];
+  const watching = ytNow && Date.now() / 1000 - (ytNow.started + ytNow.seconds) < 60;
+  $("statusCard").innerHTML = (kid.working ? `<div class="pill allow" style="margin-bottom:6px">Working on: ${esc(kid.working)}</div><br>` : "") + `<b>${left} task${left === 1 ? "" : "s"} left today</b><div class="mute">${kid.in_school ? "School time. " : ""}${kid.free_until ? "Free watching until " + esc(kid.free_until) + ". " : ""}${watching ? "YouTube open right now: " + esc(ytNow.title) : "No YouTube open."}</div>`;
+  $("yt").innerHTML = (kid.youtube || []).slice().reverse().map(y => `<div class="line"><span>${esc(y.title)} <span class="pill ${y.verdict === "allow" ? "allow" : "block"}">${y.verdict === "allow" ? "watched" : "closed"}</span></span><span>${t12(new Date(y.started * 1000))} · ${mins(y.seconds)}</span></div>`).join("") || "<div class='mute'>None today.</div>";
+  $("searches").innerHTML = (kid.searches || []).slice().reverse().map(q => `<div class="line"><span>${esc(q)}</span><span></span></div>`).join("") || "<div class='mute'>None today.</div>";
+  drawRing();
+  if (mine && document.activeElement.closest && !document.activeElement.closest("#t-tutor")) {
+    $("tName").value = t.name || ""; $("tShape").value = t.shape || "circle"; $("tColour").value = /^#[0-9a-f]{6}$/i.test(t.colour || "") ? t.colour : "#ff6fae"; $("tPers").value = t.personality || ""; $("tRules").value = t.rules || "";
+  }
+  if (mine) { fillCustom(t); newMail(kid.emails || []); }
+}
+
+function newMail(list) {
+  const keys = list.map(m => m.from + "|" + m.subject);
+  if (seenMail === null) { seenMail = keys; return; }
+  const fresh = list.filter(m => !seenMail.includes(m.from + "|" + m.subject));
+  seenMail = keys;
+  if (!fresh.length) return;
+  $("mail").innerHTML = `<b>New email${fresh.length > 1 ? " (" + fresh.length + ")" : ""}</b><br>${esc(fresh[0].from)}<br><span class="mute">${esc(fresh[0].subject)}</span>`;
+  $("mail").style.display = "block"; $("mail").onclick = () => $("mail").style.display = "none";
+  setTimeout(() => $("mail").style.display = "none", 12000);
+}
+
+function drawRing() {
+  const use = kid.usage || {}, set = ringMode === "useful" ? USEFUL : WASTED;
+  const rows = Object.entries(use).filter(([k]) => set.includes(k)).sort((a, b) => b[1] - a[1]);
+  const total = rows.reduce((n, r) => n + r[1], 0), all = Object.values(use).reduce((n, v) => n + v, 0);
+  const R = 80, C = 2 * Math.PI * R, col = ringMode === "useful" ? "#2f9e6e" : "#e5484d";
+  const frac = all ? total / all : 0;
+  $("ring").innerHTML = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="#e9ebf0" stroke-width="18"/>
+    <circle cx="100" cy="100" r="${R}" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 100 100)"/>
+    <text x="100" y="98" text-anchor="middle" font-size="30" font-weight="600" fill="#22212b">${mins(total)}</text>
+    <text x="100" y="122" text-anchor="middle" font-size="13" fill="#6b6875">${ringMode} of ${mins(all)}</text>`;
+  $("bUseful").classList.toggle("main", ringMode === "useful"); $("bWasted").classList.toggle("main", ringMode === "wasted");
+  $("ringList").innerHTML = rows.map(([k, v]) => `<div class="line"><span>${esc(cap(k))}</span><span>${mins(v)}</span></div>`).join("") || "<div class='mute'>None today.</div>";
+}
+$("bUseful").onclick = () => { ringMode = "useful"; drawRing(); };
+$("bWasted").onclick = () => { ringMode = "wasted"; drawRing(); };
+
+// Web-only students have no laptop to carry orders out, so their list is edited right here.
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function parseDue(raw) {
+  raw = (raw || "").trim().toLowerCase(); const d = new Date(); d.setHours(12, 0, 0, 0);
+  if (!raw || raw === "today") return todayISO();
+  if (raw === "tomorrow") d.setDate(d.getDate() + 1);
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  else { const days = ["sunday","monday","tuesday","wednesday","thursday","friday","saturday"], i = days.findIndex(x => x.startsWith(raw.slice(0, 3)));
+    if (i < 0) return null; let add = (i - d.getDay() + 7) % 7; d.setDate(d.getDate() + (add || 7)); }
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+async function tickDirect(id, on) {
+  const ref = db.doc("kids/" + kidId), s = await ref.get(), k = s.data() || {};
+  await ref.update({tasks: (k.tasks || []).map(x => x.id === id ? Object.assign({}, x, {done: on}) : x), updated: Date.now() / 1000});
+}
+async function addDirect(text, due) {
+  const ref = db.doc("kids/" + kidId), s = await ref.get(), k = s.data() || {}, t = todayISO(), d = parseDue(due);
+  if (d === null) { $("newTask").placeholder = "I didn't get that date. Try @tomorrow or @friday"; return false; }
+  const id = Math.max(0, ...(k.tasks || []).map(x => x.id || 0), ...(k.later || []).map(x => x.id || 0)) + 1;
+  if (d > t) await ref.update({later: (k.later || []).concat([{id: id, text: text, due: d}])});
+  else await ref.update({tasks: (k.tasks || []).concat([{id: id, text: text, done: false, due: d, daily: false}])});
+  return true;
+}
+// A new day: finished tasks go, daily ones come back unticked, later ones that are due move up.
+async function rollDay() {
+  const t = todayISO(); if (kid.day === t) return;
+  const keep = (kid.tasks || []).filter(x => !x.done || x.daily).map(x => x.daily ? Object.assign({}, x, {done: false}) : x);
+  const due = (kid.later || []).filter(x => x.due <= t).map(x => ({id: x.id, text: x.text, done: false, due: x.due, daily: false}));
+  const later = (kid.later || []).filter(x => x.due > t);
+  kid = Object.assign({}, kid, {day: t, tasks: keep.concat(due), later: later});
+  await db.doc("kids/" + kidId).update({day: t, tasks: kid.tasks, later: later}).catch(() => {});
+}
+// Dancing on the page, same idea as the laptop.
+function hop() { const f = $("face"); f.classList.remove("hop"); void f.getBoundingClientRect(); f.classList.add("hop"); setTimeout(() => f.classList.remove("hop"), 1200); }
+const order = o => db.collection("kids/" + kidId + "/commands").add(Object.assign({done: false, at: Date.now() / 1000}, o));
+$("addTask").onclick = () => { let t = $("newTask").value.trim(), due = ""; if (!t) return;
+  const i = t.lastIndexOf("@"); if (i > 0) { due = t.slice(i + 1).trim(); t = t.slice(0, i).trim(); }
+  if (role === "kid" && kid.webOnly) { addDirect(t, due).then(ok => { if (ok) $("newTask").value = ""; }); return; }
+  order({type: "add_task", text: t, due: due}); $("newTask").value = ""; };
+
+// A quick burst when a task gets ticked. Same colours as the desktop app.
+let bits = [], raf = 0;
+function confetti(x, y) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("confetti"); cv.width = innerWidth; cv.height = innerHeight;
+  const cols = CONFETTI[look(kid.tutor).confetti] || CONFETTI.classic;
+  for (let i = 0; i < 70; i++) bits.push({x: x, y: y, vx: Math.random() * 11 - 5.5, vy: -(Math.random() * 7 + 2.5), a: Math.random() * 6.3, s: Math.random() * .5 - .25, w: 5 + Math.random() * 4, h: 8 + Math.random() * 5, c: cols[i % cols.length], life: 1});
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+function frame() {
+  const cv = $("confetti"), g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
+  bits.forEach(b => { b.vy += .32; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.a += b.s; b.life -= .011;
+    g.save(); g.globalAlpha = Math.max(0, Math.min(1, b.life * 1.6)); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); });
+  bits = bits.filter(b => b.life > 0 && b.y < cv.height + 20);
+  raf = bits.length ? requestAnimationFrame(frame) : 0;
+}
+$("newTask").onkeydown = e => { if (e.key === "Enter") $("addTask").click(); };
+
+const SEL = {eyes: "tEyes", accessory: "tAcc", celebrate: "tCel", confetti: "tConf"};
+function fillCustom(t) {
+  for (const k in SEL) { const el = $(SEL[k]); if (document.activeElement === el || el.dataset.dirty) continue;
+    el.innerHTML = CUSTOM[k].map(r => { const ok = isOpen(k, r[0]); return `<option value="${r[0]}" ${ok ? "" : "disabled"}>${esc(r[1])}${ok ? "" : " (locked)"}</option>`; }).join("");
+    el.value = isOpen(k, t[k]) ? t[k] : CUSTOM[k][0][0]; }
+  if (document.activeElement !== $("tAsk")) {
+    const locked = [].concat(...Object.keys(CUSTOM).map(k => CUSTOM[k].filter(r => !isOpen(k, r[0])).map(r => [k + ":" + r[0], CUSTOM_NAMES[k] + ": " + r[1]])));
+    $("tAsk").innerHTML = locked.map(r => `<option value="${r[0]}">${esc(r[1])}</option>`).join("") || "<option value=''>Everything is unlocked</option>";
+    $("tAskGo").disabled = !locked.length; }
+}
+Object.values(SEL).forEach(id => $(id).onchange = () => { $(id).dataset.dirty = "1"; });
+$("saveTutor").onclick = () => {
+  const t = Object.assign({}, kid.tutor || {}, {name: $("tName").value.trim() || "Tutor", shape: $("tShape").value, colour: $("tColour").value, personality: $("tPers").value.trim() || "hype friend", rules: $("tRules").value.trim()});
+  for (const k in SEL) { t[k] = $(SEL[k]).value; delete $(SEL[k]).dataset.dirty; }
+  db.doc("kids/" + kidId).update({tutor: t, tutor_at: Date.now() / 1000 }).then(() => { $("tutorSaved").textContent = kid.webOnly ? "Saved." : "Saved. Your laptop picks it up in about 20 seconds."; });
+};
+$("tAskGo").onclick = async () => {
+  const item = $("tAsk").value; if (!item) return;
+  if (!(kid.parentEmails || []).length) { $("tAskMsg").textContent = "Add a parent's email first (Account tab). They're the one who says yes."; return; }
+  const [kind, key] = item.split(":"), row = CUSTOM[kind].find(r => r[0] === key);
+  try { await db.collection("kids/" + kidId + "/requests").add({kind: "unlock", item: item, label: CUSTOM_NAMES[kind] + ": " + row[1], name: kid.nickname || kid.name || "", at: Date.now() / 1000, answer: ""});
+    $("tAskMsg").textContent = "Asked. Your parent will see it on their page."; } catch (e) { $("tAskMsg").textContent = "Couldn't ask just now. Try again."; }
+};
+$("pSave").onclick = async () => {
+  const e = $("pEmail").value.trim().toLowerCase(); if (!e.includes("@")) { $("pMsg").textContent = "Type their email."; return; }
+  try { await db.doc("kids/" + kidId).update({parentEmails: [e]}); await db.doc("parents/" + e + "/kids/" + kidId).set({name: kid.name || ""}); $("pMsg").textContent = "Saved."; }
+  catch (x) { $("pMsg").textContent = "Couldn't save that."; }
+};
+
+$("changePw").onclick = () => { const p = $("newPw").value; $("pwMsg").style.color = "";
+  if (p.length < 6) { $("pwMsg").textContent = "6 or more characters."; return; }
+  user.updatePassword(p).then(() => { $("pwMsg").style.color = "#2f9e6e"; $("pwMsg").textContent = "Changed."; $("newPw").value = ""; })
+    .catch(e => $("pwMsg").textContent = e.code === "auth/requires-recent-login" ? "Sign out, sign in again, then change it." : "That didn't work."); };
+
+// ---- chat for students who use the website only
+const WEB_PERS = {"hype friend": "You're their loud supportive best mate. Slang, short lines, big energy. You hype them up, then push them to the next thing.",
+  "blunt": "Dry, sharp, a bit grumpy, secretly on their side. No sugar coating.", "calm": "Chill older sibling. Steady and kind, still doesn't let things slide.",
+  "strict coach": "Coach on the touchline. Clear orders, high standards, proud when they deliver."};
+function webSystem() {
+  const t = kid.tutor || {}, who = kid.nickname || kid.name || "them", left = (kid.tasks || []).filter(x => !x.done && !x.daily).map(x => x.text), done = (kid.tasks || []).filter(x => x.done && !x.daily).map(x => x.text);
+  return `You are ${t.name || "Tutor"}, a tutor on ${who}'s website. You are their friend, not a teacher. Personality: ${WEB_PERS[t.personality] || t.personality || WEB_PERS["hype friend"]} `
+    + "How you talk: casual, contractions always, 1 to 3 short lines, one question at a time. Never use emojis or em dashes. Never lecture. "
+    + "Never say they did something unless they said so. Never invent tasks, deadlines or homework. "
+    + (t.rules ? "Their own rules for you: " + t.rules + ". " : "")
+    + `Their list today. Still to do: ${left.join("; ") || "nothing"}. Done: ${done.join("; ") || "nothing yet"}.`;
+}
+const COOL = {};
+async function askOne(k, history, sys) {
+  if (k.provider === "groq") {
+    const model = k.model && !/^gemini/.test(k.model) ? k.model : "openai/gpt-oss-120b";
+    const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json", "Authorization": "Bearer " + k.key},
+      body: JSON.stringify({model: model, reasoning_effort: "low", messages: [{role: "system", content: sys}].concat(history.map(m => ({role: m.me ? "user" : "assistant", content: m.text})))})});
+    const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || "AI error");
+    return ((j.choices || [])[0] || {}).message.content || "";
+  }
+  const model = k.model && /^gemini/.test(k.model) ? k.model : "gemini-2.5-flash";
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": k.key},
+    body: JSON.stringify({systemInstruction: {parts: [{text: sys}]}, contents: history.map(m => ({role: m.me ? "user" : "model", parts: [{text: m.text}]}))})});
+  const j = await r.json(); if (!r.ok) throw new Error((j.error && j.error.message) || "AI error");
+  return (((j.candidates || [])[0] || {}).content || {parts: []}).parts.map(p => p.text || "").join("");
+}
+// Tries each key in turn: Groq ones first, Gemini last (Gemini is kept for reading the screen). A key that fails rests a few minutes.
+async function askAI(history) {
+  const all = keyList(keyDoc); if (!all.length) throw new Error("nokey");
+  all.sort((a, b) => (a.provider === "gemini") - (b.provider === "gemini"));
+  const t = Date.now(); let ready = all.filter(k => (COOL[k.key] || 0) <= t); if (!ready.length) ready = [all[0]];
+  const sys = webSystem(); let last = null;
+  for (const k of ready) {
+    try { const out = await askOne(k, history, sys); delete COOL[k.key]; return out; }
+    catch (e) { COOL[k.key] = t + 120000; last = e; }
+  }
+  throw last;
+}
+function drawWebChat() {
+  $("wchat").innerHTML = chatLog.map(m => `<div class="bubble ${m.me ? "me" : ""}">${esc(m.text)}</div>`).join("") || "<div class='mute'>Say hi to your tutor.</div>";
+  $("wchat").lastElementChild && $("wchat").lastElementChild.scrollIntoView({block: "nearest"});
+}
+$("wsend").onclick = async () => {
+  const text = $("wmsg").value.trim(); if (!text) return;
+  $("wmsg").value = ""; chatLog.push({me: true, text: text}); drawWebChat(); $("wnote").textContent = "";
+  try { const reply = await askAI(chatLog.slice(-14)); chatLog.push({me: false, text: reply.trim() || "I'm here. Say that again?"}); }
+  catch (e) { $("wnote").textContent = e.message === "nokey" ? "No AI key has been set for your account yet. Ask whoever set this up." : "Couldn't reach the AI just now. Try again in a minute."; }
+  drawWebChat();
+};
+$("wmsg").onkeydown = e => { if (e.key === "Enter") $("wsend").click(); };
+
+// ---- parent
+$("closeNow").onclick = () => { const s = $("closeSite").value.trim(); if (!s) return; order({type: "close_now", target: s, instead: $("instead").value.trim()}); $("closeSite").value = ""; };
+$("sendMsg").onclick = () => { const s = $("msg").value.trim(); if (!s) return; order({type: "message", text: s}); $("msg").value = ""; };
+$("rWhen").onchange = () => ["rFrom","rTo"].forEach(i => $(i).classList.toggle("hide", $("rWhen").value !== "repeat"));
+$("rType").onchange = () => $("rTarget").classList.toggle("hide", $("rType").value === "approve_youtube");
+
+function ruleFrom(type, target, when, from, to, black, instead) {
+  const r = {type: type, target: type === "approve_youtube" ? "youtube" : target.toLowerCase(), made: Date.now() / 1000};
+  if (when === "tasks") r.until_tasks_done = true;
+  else if (when === "repeat") r.repeat = {from: from || "00:00", to: to || "23:59"};
+  else if (when === "forever") r.until = "forever";
+  else r.until = Date.now() / 1000 + (+when) * 60;
+  if (black) r.black = true; if (instead) r.instead = instead;
+  return r;
+}
+$("addRule").onclick = () => {
+  const type = $("rType").value, target = $("rTarget").value.trim();
+  if (type !== "approve_youtube" && !target) return;
+  let from = "", to = "";
+  if ($("rWhen").value === "repeat") {
+    from = to24($("rFrom").value); to = to24($("rTo").value);
+    if (!from || !to) { $("rFrom").focus(); $("rFrom").placeholder = "a time like 4pm"; $("rFrom").value = from ? $("rFrom").value : ""; $("rTo").value = to ? $("rTo").value : ""; return; }
+  }
+  db.collection("kids/" + kidId + "/rules").add(ruleFrom(type, target, $("rWhen").value, from, to, $("rBlack").checked, $("rInstead").value.trim()));
+  $("rBlack").checked = false;
+  $("rTarget").value = $("rInstead").value = "";
+};
+function ruleText(r) {
+  const what = r.type === "approve_youtube" ? "Ask me before YouTube" : (r.type === "ban_channel" ? "Ban on YouTube: " : "Block ") + (r.type === "approve_youtube" ? "" : esc(r.target));
+  const when = r.until_tasks_done ? "until tasks are done" : r.repeat ? "every day " + hm12(r.repeat.from) + " to " + hm12(r.repeat.to) + (r.repeat.days ? " (" + esc(r.repeat.days.join(", ")) + ")" : "") : r.until === "forever" || r.until == null ? "until removed" : (r.until * 1000 < Date.now() ? "finished" : "until " + t12(new Date(r.until * 1000)));
+  return what + ", " + when + (r.black ? ", black screen" : "") + (r.instead ? ". Instead: " + esc(r.instead) : "");
+}
+function drawRules(docs) {
+  $("rules").innerHTML = docs.map(d => `<div class="line"><span>${ruleText(d.data())}</span><span><button class="small" data-id="${d.id}">Remove</button></span></div>`).join("") || "<div class='mute'>No rules.</div>";
+  $("rules").querySelectorAll("button").forEach(b => b.onclick = () => db.doc("kids/" + kidId + "/rules/" + b.dataset.id).delete());
+}
+function daySummary() {
+  const real = (kid.tasks || []).filter(x => !x.daily), done = real.filter(x => x.done).length;
+  const yt = kid.youtube || [], watched = yt.filter(y => y.verdict === "allow").reduce((n, y) => n + (y.seconds || 0), 0), closed = yt.filter(y => y.verdict !== "allow").length;
+  const use = kid.usage || {}, wasted = WASTED.reduce((n, k) => n + (use[k] || 0), 0), useful = USEFUL.reduce((n, k) => n + (use[k] || 0), 0);
+  return `Today: ${done} of ${real.length} tasks done. YouTube: ${mins(watched)} watched, ${closed} closed. Wasted time ${mins(wasted)}, useful time ${mins(useful)}.`;
+}
+function drawRequests(docs) {
+  const asks = docs.filter(d => d.data().kind === "unlock" && !d.data().answer);
+  const open = docs.filter(d => d.data().kind !== "unlock" && !d.data().answer && Date.now() / 1000 - d.data().at < 1800);
+  const unlockHtml = asks.map(d => `<div class="card"><b>${esc(d.data().name || "They")} wants to unlock ${esc(d.data().label || d.data().item)}</b><div class="mute" style="margin:6px 0">${esc(daySummary())}</div>
+    <input data-n="${d.id}" placeholder="Say something (optional), like: yes, productive today and no YouTube"><div class="row" style="margin-top:6px"><button class="main" data-u="${d.id}" data-a="yes">Yes, they earned it</button><button data-u="${d.id}" data-a="no">Not yet</button></div></div>`).join("");
+  $("requests").innerHTML = open.map(d => `<div class="card"><b>Wants to open YouTube</b><div class="mute">${esc(d.data().title || "")}</div><div class="row" style="margin-top:8px"><button class="main" data-id="${d.id}" data-a="yes">Yes, for an hour</button><button data-id="${d.id}" data-a="no">No</button></div></div>`).join("");
+  $("requests").innerHTML = unlockHtml + $("requests").innerHTML;
+  $("requests").querySelectorAll("button[data-id]").forEach(b => b.onclick = () => db.doc("kids/" + kidId + "/requests/" + b.dataset.id).update({answer: b.dataset.a}));
+  $("requests").querySelectorAll("button[data-u]").forEach(b => b.onclick = () => { const n = $("requests").querySelector(`input[data-n="${b.dataset.u}"]`);
+    db.doc("kids/" + kidId + "/requests/" + b.dataset.u).update({answer: b.dataset.a, note: n ? n.value.trim() : "", answered: Date.now() / 1000}); });
+}
+function drawChat(docs) {
+  const list = docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => a.at - b.at).slice(-12);
+  $("pchat").innerHTML = list.map(m => `<div class="bubble me">${esc(m.text)}</div>` + (m.reply ? `<div class="bubble">${esc(m.reply)}${(m.rules || []).length && !m.applied ? `<div style="margin-top:6px">${m.rules.map(r => "<div class='mute'>" + (r.type === "message" ? "Tell them: " + esc(r.text) : r.type === "close_now" ? "Close " + esc(r.target) + " now" : r.type === "remove" ? "Remove rules about " + esc(r.target) : ruleText(r)) + "</div>").join("")}<button class="small main" data-id="${m.id}" style="margin-top:6px">Apply</button></div>` : ""}${m.applied ? "<div class='mute'>Applied.</div>" : ""}</div>` : `<div class="mute">Waiting for the laptop...</div>`)).join("");
+  $("pchat").querySelectorAll("button").forEach(b => b.onclick = () => applyRules(list.find(m => m.id === b.dataset.id)));
+}
+async function applyRules(m) {
+  const base = "kids/" + kidId;
+  for (const r of m.rules || []) {
+    if (r.type === "message" || r.type === "close_now") await order(r);
+    else if (r.type === "remove") { const s = await db.collection(base + "/rules").get(); for (const d of s.docs) if ((d.data().target || "").includes((r.target || "").toLowerCase())) await d.ref.delete(); }
+    else await db.collection(base + "/rules").add(Object.assign({made: Date.now() / 1000}, r));
+  }
+  await db.doc(base + "/parentChat/" + m.id).update({applied: true});
+}
+$("psend").onclick = () => { const t = $("pmsg").value.trim(); if (!t) return; db.collection("kids/" + kidId + "/parentChat").add({text: t, at: Date.now() / 1000, reply: ""}); $("pmsg").value = ""; };
+$("pmsg").onkeydown = e => { if (e.key === "Enter") $("psend").click(); };
+
+start();
+</script>
+</body>
+</html>
