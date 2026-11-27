@@ -122,7 +122,9 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
       <ul class="mute" style="padding-left:20px;margin:0">
         <li>The names of the windows you have open (like the title of a YouTube video).</li>
         <li>What you type into Google search (from the window name).</li>
-        <li>It does not record your screen, your typing, or your chats with friends.</li>
+        <li>It never records your screen, your typing, or your chats with friends.</li>
+        <li>If you add a parent's email, they can see a live list of which window or tab you switch to and when, and whether you were typing or moving the mouse recently. No picture, just names and times, the same thing listed above.</li>
+        <li>A parent can also ask for one picture of your screen. Your tutor always tells you first, with 5 seconds' warning before it's taken.</li>
         <li>If you add a parent's email, that parent can see the sites, YouTube titles and searches, and can block sites or close tabs. If you didn't add one, nobody can.</li>
       </ul>
     </div>
@@ -198,6 +200,17 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     <div id="t-watch" class="hide">
       <div class="card" id="statusCard"></div>
       <div id="requests"></div>
+      <div id="peekWrap">
+      <h2>Look now</h2>
+      <div class="card" id="peekCard">
+        <p class="mute" style="margin-top:0">A live feed of what window or tab they switch to, and whether the mouse or keyboard moved recently, no warning needed for that, it is the same window-name sharing already described below. A screenshot is different: they always get a message first and 5 seconds' warning before the picture is taken. Nothing is recorded in the background.</p>
+        <div id="liveNow" style="margin:10px 0"></div>
+        <div id="liveFeed"></div>
+        <div class="row" style="margin-top:10px"><button id="peekShot" class="main">Take a screenshot</button></div>
+        <div class="mute" id="peekMsg"></div>
+        <div id="peekOut"></div>
+      </div>
+      </div>
       <h2>Do something now</h2>
       <div class="card">
         <div class="row"><input id="closeSite" placeholder="e.g. youtube"><button id="closeNow" class="danger">Close tabs now</button></div>
@@ -582,6 +595,7 @@ async function open(id) {
     unsub.push(ref.collection("rules").onSnapshot(s => drawRules(s.docs)));
     unsub.push(ref.collection("requests").onSnapshot(s => drawRequests(s.docs)));
     unsub.push(ref.collection("parentChat").onSnapshot(s => drawChat(s.docs)));
+    unsub.push(ref.collection("peeks").onSnapshot(s => drawPeeks(s.docs), () => {}));
   }
 }
 // Web-only students have no laptop to hear a parent's answer, so the page takes it in.
@@ -609,6 +623,8 @@ function draw() {
   const age = kid.updated ? Math.round(Date.now() / 1000 - kid.updated) : null;
   $("sub").textContent = age == null ? "" : age < 90 ? "Laptop is on" : "Laptop last seen " + new Date(kid.updated * 1000).toLocaleDateString([], {weekday: "short"}) + " " + t12(new Date(kid.updated * 1000));
   const mine = role === "kid";
+  $("peekWrap").classList.toggle("hide", !!kid.webOnly);       // a web-only student has no laptop to look at
+  if (role === "parent" && !kid.webOnly) drawLive();
   $("syncNote").classList.toggle("hide", !!kid.webOnly); $("parentCard").classList.toggle("hide", !(mine && kid.webOnly));
   if (mine && kid.webOnly && document.activeElement !== $("pEmail")) $("pEmail").value = (kid.parentEmails || [])[0] || "";
   const all = kid.tasks || [], rowOf = x => `<label class="task ${x.done ? "done" : ""}"><input type="checkbox" data-id="${x.id}" ${x.done ? "checked" : ""}><span>${esc(x.text)}</span></label>`;
@@ -847,6 +863,38 @@ function daySummary() {
   const yt = kid.youtube || [], watched = yt.filter(y => y.verdict === "allow").reduce((n, y) => n + (y.seconds || 0), 0), closed = yt.filter(y => y.verdict !== "allow").length;
   const use = kid.usage || {}, wasted = WASTED.reduce((n, k) => n + (use[k] || 0), 0), useful = USEFUL.reduce((n, k) => n + (use[k] || 0), 0);
   return `Today: ${done} of ${real.length} tasks done. YouTube: ${mins(watched)} watched, ${closed} closed. Wasted time ${mins(wasted)}, useful time ${mins(useful)}.`;
+}
+// "Look now": ask the laptop what she is on, or for one picture. The laptop answers into kids/{id}/peeks/{command id}.
+let peekWait = "", peekTimer = 0;
+async function askPeek(shot) {
+  $("peekMsg").textContent = shot ? "Asked. The laptop warns them for 5 seconds, then sends one picture. Up to a minute..." : "Asked. Waiting for the laptop...";
+  try { const r = await order({type: "peek", shot: !!shot}); peekWait = r.id; }
+  catch (e) { $("peekMsg").textContent = "Couldn't ask. Try again."; return; }
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => { if (peekWait) $("peekMsg").textContent = "No answer yet. The laptop may be off or asleep. It will show up here when it answers."; }, 90000);
+}
+$("peekShot").onclick = () => askPeek(true);
+function drawLive() {
+  const act = kid.activity || [];
+  const idle = typeof kid.idle === "number" ? kid.idle : null;
+  const age = kid.updated ? Date.now() / 1000 - kid.updated : null;
+  const on = age != null && age < 90;
+  const now = act[act.length - 1];
+  $("liveNow").innerHTML = !on ? `<span class="mute">Laptop isn't on right now.</span>`
+    : `<b>${esc(now ? now.to : "Nothing yet")}</b> <span class="mute">${idle == null ? "" : idle < 10 ? "· typing or moving the mouse" : idle < 60 ? "· quiet for " + Math.round(idle) + "s" : "· quiet for " + Math.round(idle / 60) + "m (maybe away from the keyboard, or working on paper)"}</span>`;
+  $("liveFeed").innerHTML = act.slice().reverse().map(a => `<div class="line"><span class="mute">${new Date(a.at * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</span><span>${esc(a.from)} <span class="mute">→</span> ${esc(a.to)}</span></div>`).join("") || `<div class="mute">No tab changes logged yet.</div>`;
+}
+function drawPeeks(docs) {
+  const list = docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (peekWait && list.some(p => p.id === peekWait)) { peekWait = ""; $("peekMsg").textContent = ""; }
+  const when = p => new Date(p.at * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  $("peekOut").innerHTML = list.slice(0, 3).map(p => `<div style="margin-top:12px;border-top:1px solid var(--soft);padding-top:10px">
+    <div><b>${esc(p.active || "Nothing in front")}</b> <span class="mute">at ${when(p)}${p.site ? ", " + esc(p.site) : ""}</span></div>
+    ${(p.windows || []).length ? `<div class="mute" style="margin-top:4px">Also open: ${(p.windows || []).slice(0, 8).map(esc).join(", ")}</div>` : ""}
+    ${p.image ? `<img alt="Their screen" style="width:100%;border-radius:12px;margin-top:8px" src="data:image/jpeg;base64,${p.image}">` : ""}
+    ${p.error ? `<div class="mute">The picture didn't work this time.</div>` : ""}
+    <div style="margin-top:6px"><button class="small" data-peek="${esc(p.id)}">Delete this</button></div></div>`).join("");
+  $("peekOut").querySelectorAll("button[data-peek]").forEach(b => b.onclick = () => db.doc("kids/" + kidId + "/peeks/" + b.dataset.peek).delete());
 }
 function drawRequests(docs) {
   const asks = docs.filter(d => d.data().kind === "unlock" && !d.data().answer);

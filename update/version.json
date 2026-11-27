@@ -1,7 +1,7 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "zip": "Tutor-Update.zip",
-  "sha256": "4359a8d40fe4acf092f488c1a6253977489249ae9720b4122e3d7bba5e44463b",
-  "size": 64552,
-  "notes": "Your tutor has arms and dances when you finish a task. Hover on it for a bigger and bigger crowd of HYPE. Say you are stuck and the whole crowd shows up. More AI keys as backup."
+  "sha256": "372cfccbe5761ad2894c399062c9169e0f0aa3f0f2cc42b3c4da87da16b29c77",
+  "size": 65792,
+  "notes": "Parents can link to a student from Admin. New: Look now, a live feed of tab changes plus an on-request screenshot with a 5 second warning."
 }

@@ -118,6 +118,14 @@ service cloud.firestore {
       allow create, update: if isKid(uid);
       allow delete: if false;
 
+      // "Look now": a parent asks (a command), the student's laptop answers with what she is on, and if asked one
+      // small picture. Only the laptop writes these. Both can read and delete them. The laptop tells her first.
+      match /peeks/{id} {
+        allow read: if isKid(uid) || isParentOf(uid);
+        allow create, update: if isKid(uid);
+        allow delete: if isKid(uid) || isParentOf(uid);
+      }
+
       // Parent rules: only a parent writes them, the student's laptop reads them.
       match /rules/{id} {
         allow read: if isKid(uid) || isParentOf(uid);
