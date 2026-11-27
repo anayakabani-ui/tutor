@@ -7,7 +7,15 @@ service cloud.firestore {
     function isParentOf(uid) {
       return signedIn()
         && request.auth.token.email != null
-        && request.auth.token.email.lower() in get(/databases/$(database)/documents/kids/$(uid)).data.parentEmails;
+        && (linked(uid)
+            || request.auth.token.email.lower() in get(/databases/$(database)/documents/kids/$(uid)).data.parentEmails);
+    }
+    // A parent the admin linked to a student (Admin page, "Link a parent"): links/{student uid}.parentEmails
+    function linked(uid) {
+      return signedIn()
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/links/$(uid))
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/links/$(uid)).data.parentEmails;
     }
 
     // ---- The download flow
@@ -91,12 +99,20 @@ service cloud.firestore {
     match /parents/{email}/kids/{kid} {
       allow read: if signedIn() && request.auth.token.email != null
         && request.auth.token.email.lower() == email;
-      allow create, update, delete: if signedIn() && request.auth.uid == kid;
+      allow create, update, delete: if (signedIn() && request.auth.uid == kid) || isAdmin();
+    }
+
+    // Parents linked by the admin. Only the admin writes. The parent can read to see the link.
+    match /links/{uid} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.token.email != null
+            && request.auth.token.email.lower() in resource.data.parentEmails);
+      allow create, update, delete: if isAdmin();
     }
 
     // One document per student. The student owns it. A parent listed in parentEmails can read it.
     match /kids/{uid} {
-      allow read: if isKid(uid)
+      allow read: if isKid(uid) || linked(uid)
         || (signedIn() && request.auth.token.email != null
             && request.auth.token.email.lower() in resource.data.parentEmails);
       allow create, update: if isKid(uid);

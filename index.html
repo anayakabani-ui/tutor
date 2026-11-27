@@ -145,6 +145,14 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
       <div id="iList" style="margin-top:10px"></div>
     </div>
     <div class="card">
+      <h2 style="margin-top:0">Link a parent to a student</h2>
+      <p class="mute" style="margin-top:0">Makes an account a parent for one student. The parent sees that student's page and approvals, and nothing else. The parent makes their account first (invite and PIN above).</p>
+      <input id="lpEmail" type="email" placeholder="Parent's email">
+      <select id="lpKid"></select>
+      <button class="main" id="lpGo">Link them</button> <span class="mute" id="lpMsg"></span>
+      <div id="lpList" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
       <h2 style="margin-top:0">AI keys for a person</h2>
       <p class="mute" style="margin-top:0">Add as many as you like. Each one is a backup for the others. Gemini is the only one that can read the screen, so keep one Gemini key in the list. Their app loads them when they sign in. No keys in zips.</p>
       <input id="aEmail" type="email" placeholder="Their email">
@@ -336,7 +344,12 @@ function loginMode(on) {
 $("goMode").onclick = () => loginMode(!making);
 const authMsg = e => ({"auth/email-already-in-use": "That email already has an account. Click 'I already have an account' and sign in.",
   "auth/invalid-email": "That doesn't look like an email.", "auth/weak-password": "Pick a password with 6 or more characters.",
-  "auth/too-many-requests": "Too many tries. Wait a minute and try again.", "auth/network-request-failed": "No internet right now."}[e && e.code] || (making ? "Couldn't make the account. Try again." : "Wrong email or password."));
+  "auth/too-many-requests": "Too many tries. Wait a minute and try again.", "auth/network-request-failed": "No internet right now.",
+  "auth/admin-restricted-operation": "New accounts are switched off in Firebase. Tell Salman: Authentication, Settings, User actions, tick Enable create (sign-up).",
+  "auth/operation-not-allowed": "Email and password sign-in is switched off in Firebase. Tell Salman: Authentication, Sign-in method, turn on Email/Password.",
+  "auth/invalid-email": "That email doesn't look right.", "auth/weak-password": "Pick a password with at least 6 characters.",
+  "auth/unauthorized-domain": "This website address isn't allowed in Firebase yet. Tell Salman: Authentication, Settings, Authorized domains."}[e && e.code]
+  || ((making ? "Couldn't make the account." : "Wrong email or password.") + (e && e.code ? " (" + e.code + ")" : "")));
 $("go").onclick = () => {
   const e = $("email").value.trim(), p = $("pw").value;
   if (!making) return auth.signInWithEmailAndPassword(e, p).catch(x => $("loginErr").textContent = authMsg(x));
@@ -374,9 +387,11 @@ async function enter() {
     const onWeb = mine && mine.exists && (mine.data() || {}).webOnly;
     if (!(lap && lap.exists) && !onWeb && sessionStorage.getItem("skipDl") !== user.uid) return showDownload(false);
   }
-  if (mine && mine.exists) { role = "kid"; return open(user.uid); }
-  // A parent finds their students through parents/{email}/kids, which each student's laptop writes.
+  // A parent finds their students through parents/{email}/kids (written by the student's laptop, or by the admin's Link a parent).
   const links = await db.collection("parents/" + user.email.toLowerCase() + "/kids").get().catch(() => null);
+  // An account the admin made a parent stays a parent, even if it once made a web-only page of its own.
+  const asParent = links && links.docs.some(l => l.id !== user.uid) && mine && mine.exists && (mine.data() || {}).webOnly;
+  if (mine && mine.exists && !asParent) { role = "kid"; return open(user.uid); }
   const kids = [];
   for (const l of (links ? links.docs : [])) {
     const k = await db.doc("kids/" + l.id).get().catch(() => null);
@@ -446,6 +461,16 @@ function openAdmin() {
       return `<div style="margin:8px 0"><b>${esc(d.id)}</b>` + list.map((k, i) => `<div class="line"><span class="mute">${k.provider === "groq" ? "Groq" : "Gemini (screen reading)"} key ...${esc(k.key.slice(-4))}</span><span><button class="small" data-k="${esc(d.id)}" data-i="${i}">Remove</button></span></div>`).join("") + `</div>`; }).join("");
     $("aKeys").querySelectorAll("button").forEach(b => b.onclick = () => removeKey(b.dataset.k, +b.dataset.i));
   }, () => $("aKeys").textContent = "Can't read keys. Check the rules were published."));
+  // Students the admin can link a parent to: everyone who confirmed a PIN or has a laptop.
+  Promise.all([db.collection("signups").get().catch(() => null), db.collection("unlock").get().catch(() => null)]).then(rs => {
+    const who = {}; rs.forEach(r => r && r.docs.forEach(d => { const e = (d.data() || {}).email; if (e) who[d.id] = e; }));
+    $("lpKid").innerHTML = Object.keys(who).sort((a, b) => who[a].localeCompare(who[b])).map(id => `<option value="${esc(id)}">${esc(who[id])}</option>`).join("") || `<option value="">No students yet</option>`;
+  });
+  adminUnsub.push(db.collection("links").onSnapshot(s => {
+    const rows = []; s.docs.forEach(d => ((d.data() || {}).parentEmails || []).forEach(p => rows.push({kid: d.id, parent: p, name: (d.data() || {}).kidEmail || d.id})));
+    $("lpList").innerHTML = rows.map(r => `<div class="line"><span>${esc(r.parent)} <span class="mute">is parent of ${esc(r.name)}</span></span><span><button class="small" data-k="${esc(r.kid)}" data-p="${esc(r.parent)}">Remove</button></span></div>`).join("");
+    $("lpList").querySelectorAll("button").forEach(b => b.onclick = () => unlinkParent(b.dataset.k, b.dataset.p));
+  }, () => $("lpList").textContent = "Can't read links. Check the rules were published."));
   adminUnsub.push(db.collection("invites").onSnapshot(s => {
     $("iList").innerHTML = s.docs.map(d => { const x = d.data(), old = Date.now() - (x.made || 0) > 7 * 864e5;
       return `<div class="line"><span>${esc(d.id)} <span class="mute">PIN <b>${esc(x.code || "")}</b>${old ? ", too old" : ""}</span></span><span><button class="small" data-e="${esc(d.id)}">Remove</button></span></div>`; }).join("");
@@ -495,6 +520,24 @@ $("aSaveKey").onclick = async () => {
   try { const n = await addKey(e, k);
     $("aKeyMsg").textContent = n === "had" ? "They already have that key." : "Added. " + e + " now has " + n + " key" + (n === 1 ? "" : "s") + "."; $("aKey").value = ""; }
   catch (x) { $("aKeyMsg").textContent = "Firebase said no. Is your admins document there?"; }
+};
+async function unlinkParent(kid, parent) {
+  const snap = await db.doc("links/" + kid).get(), d = snap.data() || {};
+  const left = (d.parentEmails || []).filter(x => x !== parent);
+  await db.doc("links/" + kid).set(Object.assign({}, d, {parentEmails: left}));
+  await db.doc("parents/" + parent + "/kids/" + kid).delete().catch(() => {});
+}
+$("lpGo").onclick = async () => {
+  const p = $("lpEmail").value.trim().toLowerCase(), kid = $("lpKid").value, label = $("lpKid").selectedOptions[0] ? $("lpKid").selectedOptions[0].textContent : "";
+  if (!p.includes("@")) { $("lpMsg").textContent = "Type the parent's email."; return; }
+  if (!kid) { $("lpMsg").textContent = "Pick a student."; return; }
+  try {
+    const snap = await db.doc("links/" + kid).get(), d = snap.exists ? snap.data() : {}, list = d.parentEmails || [];
+    if (!list.includes(p)) list.push(p);
+    await db.doc("links/" + kid).set({parentEmails: list, kidEmail: label});
+    await db.doc("parents/" + p + "/kids/" + kid).set({name: label});
+    $("lpMsg").textContent = "Done. " + p + " is now a parent of " + label + ". They sign in and see that student."; $("lpEmail").value = "";
+  } catch (x) { $("lpMsg").textContent = "Firebase said no. Are the new rules published?"; }
 };
 // 4 letters, no look-alikes (no I, L or O).
 function newCode() { const abc = "ABCDEFGHJKMNPQRSTUVWXYZ", a = new Uint32Array(4); crypto.getRandomValues(a); return Array.from(a, n => abc[n % abc.length]).join(""); }
