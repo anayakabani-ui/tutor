@@ -58,6 +58,8 @@ button.fab{flex:0 0 46px;width:46px;height:46px;border-radius:50%;padding:0;font
 @keyframes hop{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-14px) rotate(-8deg)}50%{transform:translateY(0)}75%{transform:translateY(-10px) rotate(8deg)}100%{transform:translateY(0) rotate(0)}}
 .opt-locked{color:#9aa0ab}
 .bubble{background:var(--bg);border-radius:14px;padding:10px 14px;margin:8px 0}.bubble.me{background:var(--tint);margin-left:14%}
+#wchat,#pchat{max-height:55vh;overflow-y:auto}
+.oldchat{display:block;width:100%;text-align:left;margin:6px 0}
 label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:8px}
 label.task{font-size:16px;font-weight:400;color:var(--ink);margin:0}
 label.check{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;color:var(--ink);margin:8px 0;cursor:pointer}
@@ -123,6 +125,7 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
         <li>The names of the windows you have open (like the title of a YouTube video).</li>
         <li>What you type into Google search (from the window name).</li>
         <li>It never records your screen, your typing, or your chats with friends.</li>
+        <li>It only looks at your screen when you press "Read my screen" in the app: one picture, not saved, not sent to parents.</li>
         <li>If you add a parent's email, they can see a live list of which window or tab you switch to and when, and whether you were typing or moving the mouse recently. No picture, just names and times, the same thing listed above.</li>
         <li>A parent can also ask for one picture of your screen. Your tutor always tells you first, with 5 seconds' warning before it's taken.</li>
         <li>If you add a parent's email, that parent can see the sites, YouTube titles and searches, and can block sites or close tabs. If you didn't add one, nobody can.</li>
@@ -192,7 +195,8 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     </div>
 
     <div id="t-chat" class="hide">
-      <div class="card"><div id="wchat"><div class="mute">Say hi to your tutor.</div></div>
+      <div class="row" style="margin-bottom:8px"><button id="wnew" class="small">New chat</button><button id="wold" class="small">Previous chats</button><span class="mute" id="wwhich"></span></div>
+      <div class="card"><div id="wolds" class="hide"></div><div id="wchat"><div class="mute">Say hi to your tutor.</div></div>
         <div class="row" style="margin-top:10px"><input id="wmsg" placeholder="Say something to your tutor"><button id="wsend" class="main">Send</button></div>
         <div class="mute" id="wnote"></div></div>
     </div>
@@ -581,7 +585,7 @@ $("aMakePin").onclick = () => makePin($("aPinEmail").value);
 
 async function open(id) {
   stop(); kidId = id; seenMail = null; $("mail").style.display = "none";
-  if (role === "kid") { const first = await db.doc("kids/" + id).get().catch(() => null); kid = (first && first.data()) || {}; if (kid.webOnly) await rollDay(); }
+  if (role === "kid") { const first = await db.doc("kids/" + id).get().catch(() => null); kid = (first && first.data()) || {}; if (kid.webOnly) { await rollDay(); loadWebChats(); showOldChats(false); drawWebChat(); } }
   show("v-app");
   const tabs = role === "kid" ? (kid && kid.webOnly ? [["today","Today"],["chat","Chat"],["tutor","My tutor"],["me","Account"]] : [["today","Today"],["time","My time"],["tutor","My tutor"],["me","Account"]])
                               : [["watch","Now"],["time","Time"],["today","Tasks"],["me","Account"]];
@@ -614,6 +618,8 @@ async function unlockAnswered(d) {
 function tab(name) {
   ["today","watch","time","tutor","me","chat"].forEach(t => $("t-" + t).classList.toggle("hide", t !== name));
   $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === name));
+  if (name === "chat") $("wchat").scrollTop = $("wchat").scrollHeight;     // a chat opens at its newest message
+  if (name === "watch") $("pchat").scrollTop = $("pchat").scrollHeight;
 }
 
 function draw() {
@@ -809,14 +815,58 @@ async function askAI(history) {
   }
   throw last;
 }
+// Chats are kept in this browser only (not in the cloud, so parents never see them). New chat any time, old ones stay.
+let webChats = {cur: "", list: [], who: null};
+const chatKey = () => "tutorChats:" + (user ? user.uid : "");
+function loadWebChats() {
+  if (webChats.who === chatKey()) return;           // already loaded for this person: keep what's on screen
+  try { webChats = JSON.parse(localStorage.getItem(chatKey()) || "null") || {cur: "", list: []}; } catch (e) { webChats = {cur: "", list: []}; }
+  if (!Array.isArray(webChats.list)) webChats = {cur: "", list: []};
+  webChats.who = chatKey();
+  if (!webChats.list.some(c => c.id === webChats.cur)) startWebChat(false);
+  chatLog = curWebChat().msgs;
+}
+function saveWebChats() {
+  webChats.list = webChats.list.filter(c => c.msgs.length || c.id === webChats.cur).slice(-40);
+  webChats.list.forEach(c => { if (c.msgs.length > 200) c.msgs.splice(0, c.msgs.length - 200); });   // in place, so chatLog stays the same list
+  try { localStorage.setItem(chatKey(), JSON.stringify({cur: webChats.cur, list: webChats.list})); } catch (e) {}
+}
+function curWebChat() { return webChats.list.find(c => c.id === webChats.cur); }
+function startWebChat(save = true) {
+  const id = "c" + Date.now() + Math.floor(Math.random() * 1000);
+  webChats.list.push({id: id, started: Date.now(), msgs: []}); webChats.cur = id; chatLog = curWebChat().msgs;
+  if (save) saveWebChats();
+}
+function chatDay(ms) { const d = new Date(ms); return d.toLocaleDateString(undefined, {weekday: "short", day: "numeric", month: "short"}); }
+function firstLine(c) { const m = c.msgs.find(x => x.me) || c.msgs[0]; return m ? m.text.replace(/\s+/g, " ").trim().slice(0, 80) : "(empty)"; }
+function drawOldChats() {
+  const list = webChats.list.filter(c => c.msgs.length).slice().sort((a, b) => b.started - a.started);
+  $("wolds").innerHTML = list.map(c => `<button class="oldchat" data-c="${c.id}">${esc(chatDay(c.started))}${c.id === webChats.cur ? " (open now)" : ""} | ${esc(firstLine(c))}</button>`).join("") || "<div class='mute'>No chats yet.</div>";
+  $("wolds").querySelectorAll("button[data-c]").forEach(b => b.onclick = () => openWebChat(b.dataset.c));
+}
+function showOldChats(on) {
+  $("wolds").classList.toggle("hide", !on); $("wchat").classList.toggle("hide", on);
+  $("wold").textContent = on ? "Back to chat" : "Previous chats"; if (on) drawOldChats();
+}
+function openWebChat(id) { if (!webChats.list.some(c => c.id === id)) return; webChats.cur = id; chatLog = curWebChat().msgs; saveWebChats(); showOldChats(false); drawWebChat(); }
+$("wnew").onclick = () => { if (chatLog.length) startWebChat(); showOldChats(false); drawWebChat(); };
+$("wold").onclick = () => showOldChats($("wolds").classList.contains("hide"));
+// Scrolls a chat box to the newest message only when there is a new one; a plain redraw stays where it was.
+function stickBottom(el, sig) {
+  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.scrollTop = el.scrollHeight; }
+}
 function drawWebChat() {
-  $("wchat").innerHTML = chatLog.map(m => `<div class="bubble ${m.me ? "me" : ""}">${esc(m.text)}</div>`).join("") || "<div class='mute'>Say hi to your tutor.</div>";
-  $("wchat").lastElementChild && $("wchat").lastElementChild.scrollIntoView({block: "nearest"});
+  const el = $("wchat"), keep = el.scrollTop;
+  el.innerHTML = chatLog.map(m => `<div class="bubble ${m.me ? "me" : ""}">${esc(m.text)}</div>`).join("") || "<div class='mute'>Say hi to your tutor.</div>";
+  el.scrollTop = keep;
+  stickBottom(el, webChats.cur + ":" + chatLog.length);
+  const c = curWebChat(); $("wwhich").textContent = c && c.msgs.length && new Date(c.started).toDateString() !== new Date().toDateString() ? "Chat from " + chatDay(c.started) : "";
 }
 $("wsend").onclick = async () => {
   const text = $("wmsg").value.trim(); if (!text) return;
-  $("wmsg").value = ""; chatLog.push({me: true, text: text}); drawWebChat(); $("wnote").textContent = "";
-  try { const reply = await askAI(chatLog.slice(-14)); chatLog.push({me: false, text: reply.trim() || "I'm here. Say that again?"}); }
+  $("wmsg").value = ""; const cid = webChats.cur; chatLog.push({me: true, text: text}); saveWebChats(); drawWebChat(); $("wnote").textContent = "";
+  try { const reply = await askAI(chatLog.slice(-14)); const c = webChats.list.find(x => x.id === cid) || curWebChat();
+    c.msgs.push({me: false, text: reply.trim() || "I'm here. Say that again?"}); saveWebChats(); }
   catch (e) { $("wnote").textContent = e.message === "nokey" ? "No AI key has been set for your account yet. Ask whoever set this up." : "Couldn't reach the AI just now. Try again in a minute."; }
   drawWebChat();
 };
@@ -909,8 +959,12 @@ function drawRequests(docs) {
 }
 function drawChat(docs) {
   const list = docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => a.at - b.at).slice(-12);
+  const keep = $("pchat").scrollTop;
   $("pchat").innerHTML = list.map(m => `<div class="bubble me">${esc(m.text)}</div>` + (m.reply ? `<div class="bubble">${esc(m.reply)}${(m.rules || []).length && !m.applied ? `<div style="margin-top:6px">${m.rules.map(r => "<div class='mute'>" + (r.type === "message" ? "Tell them: " + esc(r.text) : r.type === "close_now" ? "Close " + esc(r.target) + " now" : r.type === "remove" ? "Remove rules about " + esc(r.target) : ruleText(r)) + "</div>").join("")}<button class="small main" data-id="${m.id}" style="margin-top:6px">Apply</button></div>` : ""}${m.applied ? "<div class='mute'>Applied.</div>" : ""}</div>` : `<div class="mute">Waiting for the laptop...</div>`)).join("");
   $("pchat").querySelectorAll("button").forEach(b => b.onclick = () => applyRules(list.find(m => m.id === b.dataset.id)));
+  $("pchat").scrollTop = keep;
+  const last = list[list.length - 1];      // a new question or a new answer counts as a new message
+  stickBottom($("pchat"), kidId + ":" + list.length + ":" + (last ? last.id + (last.reply ? "r" : "") : ""));
 }
 async function applyRules(m) {
   const base = "kids/" + kidId;
