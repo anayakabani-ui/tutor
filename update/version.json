@@ -1,7 +1,7 @@
 {
-  "version": "1.3",
+  "version": "1.5",
   "zip": "Tutor-Update.zip",
-  "sha256": "372cfccbe5761ad2894c399062c9169e0f0aa3f0f2cc42b3c4da87da16b29c77",
-  "size": 65792,
-  "notes": "Parents can link to a student from Admin. New: Look now, a live feed of tab changes plus an on-request screenshot with a 5 second warning."
+  "sha256": "2f93d076798a1b01b669613aafe5dffba6d0eee3e82581d875cbe2833a06c33e",
+  "size": 154753,
+  "notes": "Meet the lil guy! Your tutor can walk around now. Click him to open your tutor, right-click him for more, and add your own personas in his panel. In lessons he stays and works quietly."
 }
