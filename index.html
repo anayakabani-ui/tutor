@@ -932,7 +932,7 @@ function drawLive() {
   const now = act[act.length - 1];
   $("liveNow").innerHTML = !on ? `<span class="mute">Laptop isn't on right now.</span>`
     : `<b>${esc(now ? now.to : "Nothing yet")}</b> <span class="mute">${idle == null ? "" : idle < 10 ? "· typing or moving the mouse" : idle < 60 ? "· quiet for " + Math.round(idle) + "s" : "· quiet for " + Math.round(idle / 60) + "m (maybe away from the keyboard, or working on paper)"}</span>`;
-  $("liveFeed").innerHTML = act.slice().reverse().map(a => `<div class="line"><span class="mute">${new Date(a.at * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</span><span>${esc(a.from)} <span class="mute">→</span> ${esc(a.to)}</span></div>`).join("") || `<div class="mute">No tab changes logged yet.</div>`;
+  $("liveFeed").innerHTML = act.slice().reverse().map(a => `<div class="line"${a.hidden ? ' style="color:#d9822b" title="The lil guy was hidden. Sites were still tracked."' : ""}><span class="mute">${new Date(a.at * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</span><span>${a.note ? "<b>" + esc(a.to) + "</b>" : esc(a.from) + ' <span class="mute">→</span> ' + esc(a.to)}${a.hidden && !a.note ? ' <span style="font-size:12px">(lil guy hidden)</span>' : ""}</span></div>`).join("") || `<div class="mute">No tab changes logged yet.</div>`;
 }
 function drawPeeks(docs) {
   const list = docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => (b.at || 0) - (a.at || 0));
