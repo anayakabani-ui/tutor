@@ -1,7 +1,7 @@
 {
-  "version": "2.7",
+  "version": "2.8",
   "zip": "Tutor-Update.zip",
-  "sha256": "1305785cc3fe446e1772204394dc8f098b8f6a6576a95725202c1bd217cd7452",
-  "size": 171378,
-  "notes": "Less lag with lots of crumbs: the lil guy only redraws the bits of mess that change, and the giant mess uses fewer, chunkier crumbs."
+  "sha256": "3dec90893cb6949d2965bd3411f06fb9a6760171d330d6de1ae1a27bf38ca14a",
+  "size": 173875,
+  "notes": "Make a giant mess now covers the WHOLE screen. New: Mega mess, where he keeps eating till you say Time to clean up, and Messes while I work (in More). Time to clean up is always at the top of his menu and in the tray icon."
 }
