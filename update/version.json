@@ -1,7 +1,7 @@
 {
-  "version": "2.1",
+  "version": "2.2",
   "zip": "Tutor-Update.zip",
-  "sha256": "4fd35215378d997fa56777ce61674562ec0a80b8570192755ac000361d85d416",
-  "size": 164043,
-  "notes": "The lil guy can earn costumes (every 5 tasks, pick them under More, Costumes), and now you can make him bigger or smaller under More, Size."
+  "sha256": "381dc950fcc6dc65e0810ac87ddf2bb9fb4981d9e55c66b07d7c26765e4a04d7",
+  "size": 164630,
+  "notes": "The lil guy's settings, menu and speech bubbles now match your tutor's look, in your colour. Plus costumes (every 5 tasks) and a size toggle under More."
 }
