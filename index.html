@@ -59,6 +59,16 @@ button.fab{flex:0 0 46px;width:46px;height:46px;border-radius:50%;padding:0;font
 .opt-locked{color:#9aa0ab}
 .bubble{background:var(--bg);border-radius:14px;padding:10px 14px;margin:8px 0}.bubble.me{background:var(--tint);margin-left:14%}
 #wchat,#pchat{max-height:55vh;overflow-y:auto}
+#pchat .bubble{white-space:pre-line}
+.bubble.warn{background:#fff6e6;border:1px solid #f3d9a4}
+.bubble.wait{color:var(--mute);font-style:italic}
+.feed{max-height:170px;overflow-y:auto;margin-top:6px}
+.feed .line{font-size:14px;padding:6px 8px}
+.feed .line span:first-child{flex:0 0 70px}
+.feed .line span:last-child{white-space:normal;text-align:right;color:var(--ink)}
+details.more{margin:6px 0}details.more summary{cursor:pointer;color:var(--mute);font-size:14px;font-weight:600;padding:6px 2px}
+.status{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.status.ok{background:#e3f4ec;color:#1d6b49}
 .oldchat{display:block;width:100%;text-align:left;margin:6px 0}
 label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:8px}
 label.task{font-size:16px;font-weight:400;color:var(--ink);margin:0}
@@ -204,42 +214,56 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     <div id="t-watch" class="hide">
       <div class="card" id="statusCard"></div>
       <div id="requests"></div>
+
+      <h2>Ask the tutor</h2>
+      <div class="card"><div id="pchat"></div>
+        <div class="row" style="margin-top:6px"><input id="pmsg" placeholder="e.g. what has she done today?"><button id="psend" class="main">Ask</button></div>
+        <div class="mute">Her laptop answers, so it needs to be on. If it suggests a change, you get an Apply button.</div></div>
+
       <div id="peekWrap">
-      <h2>Look now</h2>
+      <h2>Right now</h2>
       <div class="card" id="peekCard">
-        <p class="mute" style="margin-top:0">A live feed of what window or tab they switch to, and whether the mouse or keyboard moved recently, no warning needed for that, it is the same window-name sharing already described below. A screenshot is different: they always get a message first and 5 seconds' warning before the picture is taken. Nothing is recorded in the background.</p>
-        <div id="liveNow" style="margin:10px 0"></div>
-        <div id="liveFeed"></div>
-        <div class="row" style="margin-top:10px"><button id="peekShot" class="main">Take a screenshot</button></div>
+        <div id="liveNow"></div>
+        <div id="liveFeed" class="feed"></div>
+        <div class="row" style="margin-top:12px"><button id="peekShot" class="main">Take a screenshot</button></div>
+        <div class="mute" style="margin-top:6px">She gets a message and 5 seconds' warning before a screenshot. The list above is just window names, nothing is recorded.</div>
         <div class="mute" id="peekMsg"></div>
         <div id="peekOut"></div>
       </div>
       </div>
-      <h2>Do something now</h2>
+
+      <h2>Send to her laptop</h2>
       <div class="card">
-        <div class="row"><input id="closeSite" placeholder="e.g. youtube"><button id="closeNow" class="danger">Close tabs now</button></div>
-        <input id="instead" placeholder="What to do instead (optional)">
-        <div class="row"><input id="msg" placeholder="Message for them"><button id="sendMsg">Send</button></div>
+        <textarea id="msg" rows="2" placeholder="Message, e.g. Please watch this before dinner"></textarea>
+        <input id="msgLink" placeholder="Link to open (optional)">
+        <label class="check"><input type="checkbox" id="msgCover"> Cover her screen until she taps OK</label>
+        <button id="sendMsg" class="main">Send</button> <span class="mute" id="sendNote"></span>
+        <div id="sent" style="margin-top:10px"></div>
       </div>
-      <h2>Rules</h2>
+
+      <h2>Block a site</h2>
       <div class="card">
         <div class="row">
-          <select id="rType"><option value="block_site">Block a site</option><option value="ban_channel">Ban YouTube channel or words</option><option value="approve_youtube">Ask me before YouTube opens</option></select>
-          <input id="rTarget" placeholder="e.g. tiktok">
+          <select id="rSite">
+            <option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option>
+            <option value="snapchat">Snapchat</option><option value="roblox">Roblox</option><option value="netflix">Netflix</option>
+            <option value="discord">Discord</option><option value="twitch">Twitch</option><option value="facebook">Facebook</option>
+            <option value="other">Another site...</option>
+            <option value="ban_channel">A YouTube channel or words...</option>
+            <option value="approve_youtube">Ask me before YouTube opens</option>
+          </select>
+          <input id="rTarget" class="hide" placeholder="e.g. pinterest">
         </div>
-        <div class="row">
-          <select id="rWhen"><option value="60">For 1 hour</option><option value="180">For 3 hours</option><option value="tasks">Until today's tasks are done</option><option value="repeat">Every day between...</option><option value="forever">Until I remove it</option></select>
-          <input id="rFrom" placeholder="from 4pm" class="hide"><input id="rTo" placeholder="to 7pm" class="hide">
-        </div>
-        <label class="check"><input type="checkbox" id="rBlack"> Black out the screen instead of just closing the tab</label>
-        <input id="rInstead" placeholder="What to do instead (optional)">
-        <button class="main" id="addRule">Add rule</button>
-        <div id="rules" style="margin-top:10px"></div>
+        <select id="rWhen"><option value="now">Close it right now</option><option value="60">Block for 1 hour</option><option value="180">Block for 3 hours</option><option value="tasks">Block until today's tasks are done</option><option value="repeat">Block every day between...</option><option value="forever">Block until I remove it</option></select>
+        <div class="row hide" id="rTimes"><input id="rFrom" placeholder="from 4pm"><input id="rTo" placeholder="to 7pm"></div>
+        <details class="more"><summary>More options</summary>
+          <label class="check"><input type="checkbox" id="rBlack"> Black out the screen instead of just closing the tab</label>
+          <input id="rInstead" placeholder="What she should do instead (optional)">
+        </details>
+        <button class="main" id="addRule" style="margin-top:8px">Block it</button> <span class="mute" id="ruleNote"></span>
+        <div class="sec" style="margin-top:16px">Rules on now</div>
+        <div id="rules"></div>
       </div>
-      <h2>Ask the tutor</h2>
-      <div class="card"><div id="pchat"></div>
-        <div class="row"><input id="pmsg" placeholder="e.g. how did today go?"><button id="psend" class="main">Send</button></div>
-        <div class="mute">The laptop answers, so it needs to be on. Rules it suggests show here with an Apply button.</div></div>
     </div>
 
     <div id="t-time" class="hide">
@@ -600,6 +624,7 @@ async function open(id) {
     unsub.push(ref.collection("requests").onSnapshot(s => drawRequests(s.docs)));
     unsub.push(ref.collection("parentChat").onSnapshot(s => drawChat(s.docs)));
     unsub.push(ref.collection("peeks").onSnapshot(s => drawPeeks(s.docs), () => {}));
+    unsub.push(ref.collection("commands").onSnapshot(s => drawSent(s.docs), () => {}));
   }
 }
 // Web-only students have no laptop to hear a parent's answer, so the page takes it in.
@@ -873,10 +898,34 @@ $("wsend").onclick = async () => {
 $("wmsg").onkeydown = e => { if (e.key === "Enter") $("wsend").click(); };
 
 // ---- parent
-$("closeNow").onclick = () => { const s = $("closeSite").value.trim(); if (!s) return; order({type: "close_now", target: s, instead: $("instead").value.trim()}); $("closeSite").value = ""; };
-$("sendMsg").onclick = () => { const s = $("msg").value.trim(); if (!s) return; order({type: "message", text: s}); $("msg").value = ""; };
-$("rWhen").onchange = () => ["rFrom","rTo"].forEach(i => $(i).classList.toggle("hide", $("rWhen").value !== "repeat"));
-$("rType").onchange = () => $("rTarget").classList.toggle("hide", $("rType").value === "approve_youtube");
+$("sendMsg").onclick = async () => {
+  const text = $("msg").value.trim(), url = $("msgLink").value.trim();
+  if (!text && !url) { $("sendNote").textContent = "Write a message or add a link."; return; }
+  if (url && !/^(https?:\/\/)?[^\s.]+\.[^\s]+$/i.test(url)) { $("sendNote").textContent = "That link doesn't look right."; return; }
+  try { await order({type: "message", text: text, url: url, must_ok: $("msgCover").checked});
+    $("msg").value = $("msgLink").value = ""; $("msgCover").checked = false; $("sendNote").textContent = "Sent."; }
+  catch (e) { $("sendNote").textContent = "Couldn't send. Try again."; }
+};
+function drawSent(docs) {
+  const list = docs.map(d => Object.assign({id: d.id}, d.data())).filter(x => x.type === "message").sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 4);
+  const when = x => new Date(x.at * 1000).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"});
+  $("sent").innerHTML = list.length ? `<div class="sec">Sent</div>` + list.map(x => {
+    const st = x.ok_at ? (x.answer ? "She replied" : x.must_ok ? "She tapped OK" : "Shown") : x.done ? "Delivered" : "Waiting for her laptop";
+    return `<div class="line"><span>${esc(x.text || "")}${x.url ? ` <span class="mute">${esc(x.url)}</span>` : ""}${x.answer ? `<div><b>"${esc(x.answer)}"</b></div>` : ""}<div class="mute" style="font-size:12px">${when(x)}${x.must_ok ? ", covered her screen" : ""}</div></span><span><span class="status${x.ok_at ? " ok" : ""}">${st}</span></span></div>`;
+  }).join("") : "";
+}
+const siteType = () => ({ban_channel: "ban_channel", approve_youtube: "approve_youtube"})[$("rSite").value] || "block_site";
+function ruleForm() {
+  const v = $("rSite").value, typed = v === "other" || v === "ban_channel";
+  $("rTarget").classList.toggle("hide", !typed);
+  $("rTarget").placeholder = v === "ban_channel" ? "channel name or words in the title" : "e.g. pinterest";
+  const nowOpt = $("rWhen").querySelector('option[value="now"]');
+  nowOpt.disabled = v === "approve_youtube" || v === "ban_channel";
+  if (nowOpt.disabled && $("rWhen").value === "now") $("rWhen").value = "60";
+  $("rTimes").classList.toggle("hide", $("rWhen").value !== "repeat");
+  $("addRule").textContent = v === "approve_youtube" ? "Turn it on" : $("rWhen").value === "now" ? "Close it now" : "Block it";
+}
+$("rSite").onchange = ruleForm; $("rWhen").onchange = ruleForm; ruleForm();
 
 function ruleFrom(type, target, when, from, to, black, instead) {
   const r = {type: type, target: type === "approve_youtube" ? "youtube" : target.toLowerCase(), made: Date.now() / 1000};
@@ -887,9 +936,14 @@ function ruleFrom(type, target, when, from, to, black, instead) {
   if (black) r.black = true; if (instead) r.instead = instead;
   return r;
 }
-$("addRule").onclick = () => {
-  const type = $("rType").value, target = $("rTarget").value.trim();
-  if (type !== "approve_youtube" && !target) return;
+$("addRule").onclick = async () => {
+  const type = siteType(), v = $("rSite").value;
+  const target = (v === "other" || v === "ban_channel") ? $("rTarget").value.trim() : v;
+  if (type !== "approve_youtube" && !target) { $("rTarget").focus(); $("ruleNote").textContent = "Type the site first."; return; }
+  if ($("rWhen").value === "now") {
+    await order({type: "close_now", target: target, instead: $("rInstead").value.trim()});
+    $("rTarget").value = $("rInstead").value = ""; $("ruleNote").textContent = "Closing it on her laptop."; return;
+  }
   let from = "", to = "";
   if ($("rWhen").value === "repeat") {
     from = to24($("rFrom").value); to = to24($("rTo").value);
@@ -897,7 +951,7 @@ $("addRule").onclick = () => {
   }
   db.collection("kids/" + kidId + "/rules").add(ruleFrom(type, target, $("rWhen").value, from, to, $("rBlack").checked, $("rInstead").value.trim()));
   $("rBlack").checked = false;
-  $("rTarget").value = $("rInstead").value = "";
+  $("rTarget").value = $("rInstead").value = ""; $("ruleNote").textContent = "Done.";
 };
 function ruleText(r) {
   const what = r.type === "approve_youtube" ? "Ask me before YouTube" : (r.type === "ban_channel" ? "Ban on YouTube: " : "Block ") + (r.type === "approve_youtube" ? "" : esc(r.target));
@@ -960,7 +1014,14 @@ function drawRequests(docs) {
 function drawChat(docs) {
   const list = docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => a.at - b.at).slice(-12);
   const keep = $("pchat").scrollTop;
-  $("pchat").innerHTML = list.map(m => `<div class="bubble me">${esc(m.text)}</div>` + (m.reply ? `<div class="bubble">${esc(m.reply)}${(m.rules || []).length && !m.applied ? `<div style="margin-top:6px">${m.rules.map(r => "<div class='mute'>" + (r.type === "message" ? "Tell them: " + esc(r.text) : r.type === "close_now" ? "Close " + esc(r.target) + " now" : r.type === "remove" ? "Remove rules about " + esc(r.target) : ruleText(r)) + "</div>").join("")}<button class="small main" data-id="${m.id}" style="margin-top:6px">Apply</button></div>` : ""}${m.applied ? "<div class='mute'>Applied.</div>" : ""}</div>` : `<div class="mute">Waiting for the laptop...</div>`)).join("");
+  const label = r => r.type === "message" ? "Tell her: " + esc(r.text) : r.type === "close_now" ? "Close " + esc(r.target) + " now"
+    : r.type === "open_site" ? "Open " + esc(r.target) + " on her laptop" : r.type === "remove" ? "Remove rules about " + esc(r.target) : ruleText(r);
+  const waiting = m => (Date.now() / 1000 - (m.at || 0)) > 120
+    ? `<div class="bubble warn">No answer yet. Her laptop may be off or asleep. It answers as soon as it's back on.</div>`
+    : `<div class="bubble wait">Asking her laptop...</div>`;
+  $("pchat").innerHTML = list.length ? list.map(m => `<div class="bubble me">${esc(m.text)}</div>` + (m.reply
+    ? `<div class="bubble${m.problem ? " warn" : ""}">${esc(m.reply)}${(m.rules || []).length && !m.applied ? `<div style="margin-top:6px">${m.rules.map(r => "<div class='mute'>" + label(r) + "</div>").join("")}<button class="small main" data-id="${m.id}" style="margin-top:6px">Apply</button></div>` : ""}${m.applied ? "<div class='mute'>Applied.</div>" : ""}</div>`
+    : waiting(m))).join("") : `<div class="mute">Ask anything about her day, or ask for a change like "block YouTube until her homework's done".</div>`;
   $("pchat").querySelectorAll("button").forEach(b => b.onclick = () => applyRules(list.find(m => m.id === b.dataset.id)));
   $("pchat").scrollTop = keep;
   const last = list[list.length - 1];      // a new question or a new answer counts as a new message
@@ -970,6 +1031,7 @@ async function applyRules(m) {
   const base = "kids/" + kidId;
   for (const r of m.rules || []) {
     if (r.type === "message" || r.type === "close_now") await order(r);
+    else if (r.type === "open_site") await order({type: "message", text: "", url: r.target, must_ok: false});
     else if (r.type === "remove") { const s = await db.collection(base + "/rules").get(); for (const d of s.docs) if ((d.data().target || "").includes((r.target || "").toLowerCase())) await d.ref.delete(); }
     else await db.collection(base + "/rules").add(Object.assign({made: Date.now() / 1000}, r));
   }
