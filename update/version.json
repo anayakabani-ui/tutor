@@ -1,7 +1,7 @@
 {
-  "version": "2.6",
+  "version": "2.7",
   "zip": "Tutor-Update.zip",
-  "sha256": "214603c20ce8116ef18a60828fdaedc0b53f3a6092e0a16d0438b28b2fc1efcd",
-  "size": 170291,
-  "notes": "Make a mess now makes a normal sized mess. Hover it for Make a giant mess, which covers the whole screen. Plus: the tutor now knows when a parent is already linked, so it stops asking you to add one."
+  "sha256": "1305785cc3fe446e1772204394dc8f098b8f6a6576a95725202c1bd217cd7452",
+  "size": 171378,
+  "notes": "Less lag with lots of crumbs: the lil guy only redraws the bits of mess that change, and the giant mess uses fewer, chunkier crumbs."
 }
