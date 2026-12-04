@@ -1,7 +1,7 @@
 {
-  "version": "3.0",
+  "version": "3.1",
   "zip": "Tutor-Update.zip",
-  "sha256": "7bc18c4b958e47ec38df87992a9d54be5fe5088caccc4c84ba1bc279bf564d15",
-  "size": 174690,
-  "notes": "Fixed: answering the lil guy during a YouTube talk no longer makes him think you closed YouTube. He only says it is closed once no window has YouTube in it."
+  "sha256": "ed63b1e738aabdf62fccca5142a69bfc4150dffced8843eb85d73ad19023f5c4",
+  "size": 178596,
+  "notes": "Your tutor now opens as a tidy panel with a soft edge instead of a big window (drag it by the top, x or Esc to hide). YouTube: saying it is for school makes the lil guy ask what the video is about, and you can beg for fun time now (up to 30 minutes a day)."
 }
