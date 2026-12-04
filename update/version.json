@@ -1,7 +1,7 @@
 {
-  "version": "3.3",
+  "version": "3.4",
   "zip": "Tutor-Update.zip",
-  "sha256": "78f70ca836b840d441a2e551184c7088db966721c9aa06dcf0273f703f8dd4fd",
-  "size": 180641,
-  "notes": "Your personas now show up on your screen! When one comes out, they hop in beside the lil guy as their own little guy in their colour, with their name, and talk from there."
+  "sha256": "06497408c592530e19f0ba67df201ebef3fb27cbd9dde4734977d3a6940dd147",
+  "size": 181559,
+  "notes": "Scrolling through settings no longer changes dropdowns or sliders by accident (click one first to use the wheel on it), and lil guy has thinner arms when he is small."
 }
