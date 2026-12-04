@@ -1,7 +1,7 @@
 {
-  "version": "2.8",
+  "version": "2.9",
   "zip": "Tutor-Update.zip",
-  "sha256": "3dec90893cb6949d2965bd3411f06fb9a6760171d330d6de1ae1a27bf38ca14a",
-  "size": 173875,
-  "notes": "Make a giant mess now covers the WHOLE screen. New: Mega mess, where he keeps eating till you say Time to clean up, and Messes while I work (in More). Time to clean up is always at the top of his menu and in the tray icon."
+  "sha256": "1d3e35aa238a581c7aeeb0ce46ce7bd906ec861853626df1b121b50576d4b091",
+  "size": 174117,
+  "notes": "Messes while I work (in More) is now for working OFFLINE: once you say you are working and leave the laptop alone for a minute, he snacks and crumbs up the screen. Come back to the laptop and he tidies up."
 }
