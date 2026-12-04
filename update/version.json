@@ -1,7 +1,7 @@
 {
-  "version": "2.2",
+  "version": "2.3",
   "zip": "Tutor-Update.zip",
-  "sha256": "381dc950fcc6dc65e0810ac87ddf2bb9fb4981d9e55c66b07d7c26765e4a04d7",
-  "size": 164630,
-  "notes": "The lil guy's settings, menu and speech bubbles now match your tutor's look, in your colour. Plus costumes (every 5 tasks) and a size toggle under More."
+  "sha256": "398b2b1f525744c6793ef5ad18b9a2480f4ed719b46c9f77fd5519d909036957",
+  "size": 168005,
+  "notes": "New: a timer you can drag anywhere pops up when you start a task. Right-click it to pick a ring, a bar or just text, and the length. Restarting the lil guy now checks for updates too."
 }
