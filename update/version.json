@@ -1,7 +1,7 @@
 {
-  "version": "2.5",
+  "version": "2.6",
   "zip": "Tutor-Update.zip",
-  "sha256": "1bac822d972f043cbb4bcb3487f93a3655b510185f3921ff6b124a16f6f6b24a",
-  "size": 169843,
-  "notes": "Fixed: it kept asking you to add a parent even though one was already linked. The tutor now picks up the parent from the website and shows them in Settings."
+  "sha256": "214603c20ce8116ef18a60828fdaedc0b53f3a6092e0a16d0438b28b2fc1efcd",
+  "size": 170291,
+  "notes": "Make a mess now makes a normal sized mess. Hover it for Make a giant mess, which covers the whole screen. Plus: the tutor now knows when a parent is already linked, so it stops asking you to add one."
 }
