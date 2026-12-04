@@ -1,7 +1,7 @@
 {
-  "version": "2.4",
+  "version": "2.5",
   "zip": "Tutor-Update.zip",
-  "sha256": "80ce8bdc8510b8e82fb5a2114399999bc2f10b965661a477e9f605bc0e3cf845",
-  "size": 169558,
-  "notes": "Alarms can make a sound now: turn it on in Settings, Sounds, and pick Chime, Bell, Bloop or a Windows ding. It stays quiet in school time. Plus the draggable task timer (right-click it for ring, bar or text)."
+  "sha256": "1bac822d972f043cbb4bcb3487f93a3655b510185f3921ff6b124a16f6f6b24a",
+  "size": 169843,
+  "notes": "Fixed: it kept asking you to add a parent even though one was already linked. The tutor now picks up the parent from the website and shows them in Settings."
 }
