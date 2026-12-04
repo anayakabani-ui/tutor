@@ -1,7 +1,7 @@
 {
-  "version": "2.9",
+  "version": "3.0",
   "zip": "Tutor-Update.zip",
-  "sha256": "1d3e35aa238a581c7aeeb0ce46ce7bd906ec861853626df1b121b50576d4b091",
-  "size": 174117,
-  "notes": "Messes while I work (in More) is now for working OFFLINE: once you say you are working and leave the laptop alone for a minute, he snacks and crumbs up the screen. Come back to the laptop and he tidies up."
+  "sha256": "7bc18c4b958e47ec38df87992a9d54be5fe5088caccc4c84ba1bc279bf564d15",
+  "size": 174690,
+  "notes": "Fixed: answering the lil guy during a YouTube talk no longer makes him think you closed YouTube. He only says it is closed once no window has YouTube in it."
 }
