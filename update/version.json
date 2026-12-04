@@ -1,7 +1,7 @@
 {
-  "version": "2.0",
+  "version": "2.1",
   "zip": "Tutor-Update.zip",
-  "sha256": "e9ed5d213aabaaf347cc1c8b68d4ee032a0753779ce0794e1b1d257d1dee7437",
-  "size": 163212,
-  "notes": "The lil guy can earn costumes now! Every 5 tasks you tick, he gets a new outfit, tries it on and asks what you think. Pick or take them off under More, Costumes."
+  "sha256": "4fd35215378d997fa56777ce61674562ec0a80b8570192755ac000361d85d416",
+  "size": 164043,
+  "notes": "The lil guy can earn costumes (every 5 tasks, pick them under More, Costumes), and now you can make him bigger or smaller under More, Size."
 }
