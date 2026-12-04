@@ -1,7 +1,7 @@
 {
-  "version": "2.3",
+  "version": "2.4",
   "zip": "Tutor-Update.zip",
-  "sha256": "398b2b1f525744c6793ef5ad18b9a2480f4ed719b46c9f77fd5519d909036957",
-  "size": 168005,
-  "notes": "New: a timer you can drag anywhere pops up when you start a task. Right-click it to pick a ring, a bar or just text, and the length. Restarting the lil guy now checks for updates too."
+  "sha256": "80ce8bdc8510b8e82fb5a2114399999bc2f10b965661a477e9f605bc0e3cf845",
+  "size": 169558,
+  "notes": "Alarms can make a sound now: turn it on in Settings, Sounds, and pick Chime, Bell, Bloop or a Windows ding. It stays quiet in school time. Plus the draggable task timer (right-click it for ring, bar or text)."
 }
