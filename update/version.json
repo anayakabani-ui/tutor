@@ -1,7 +1,7 @@
 {
-  "version": "1.9",
+  "version": "2.0",
   "zip": "Tutor-Update.zip",
-  "sha256": "2de6c7f7bf0d143a3d4589c01ce7f17297aa54742d2090480a8de4232e84772e",
-  "size": 161623,
-  "notes": "Updates install properly again. The lil guy now cleans up any mess before he starts working, and his menu has a Check my files and updates button under More."
+  "sha256": "e9ed5d213aabaaf347cc1c8b68d4ee032a0753779ce0794e1b1d257d1dee7437",
+  "size": 163212,
+  "notes": "The lil guy can earn costumes now! Every 5 tasks you tick, he gets a new outfit, tries it on and asks what you think. Pick or take them off under More, Costumes."
 }
