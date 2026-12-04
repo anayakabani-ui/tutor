@@ -1,7 +1,7 @@
 {
-  "version": "1.5",
+  "version": "1.7",
   "zip": "Tutor-Update.zip",
-  "sha256": "2f93d076798a1b01b669613aafe5dffba6d0eee3e82581d875cbe2833a06c33e",
-  "size": 154753,
-  "notes": "Meet the lil guy! Your tutor can walk around now. Click him to open your tutor, right-click him for more, and add your own personas in his panel. In lessons he stays and works quietly."
+  "sha256": "47cc3f1c868dba60aa595a6201a04867ecb41ad2b70499ef2ef4ef1243240271",
+  "size": 160092,
+  "notes": "Messages from your parent can now open a link for you, and some cover the screen until you tap OK. You can write back too. And the lil guy now wants to know why when you open YouTube: work or a break?"
 }
