@@ -1,7 +1,7 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "zip": "Tutor-Update.zip",
-  "sha256": "47cc3f1c868dba60aa595a6201a04867ecb41ad2b70499ef2ef4ef1243240271",
-  "size": 160092,
-  "notes": "Messages from your parent can now open a link for you, and some cover the screen until you tap OK. You can write back too. And the lil guy now wants to know why when you open YouTube: work or a break?"
+  "sha256": "78b9c2b046d0c55dba4f0717d7d11742b8c7d4cce56b61d694b52774629961f2",
+  "size": 160221,
+  "notes": "Messages from your parent can now open a link for you, and some cover the screen until you tap OK. You can write back too. And the lil guy now wants to know why when you open YouTube: work or a break? His right-click menu is shorter now, the rest is under More."
 }
