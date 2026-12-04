@@ -1,7 +1,7 @@
 {
-  "version": "3.2",
+  "version": "3.3",
   "zip": "Tutor-Update.zip",
-  "sha256": "dc4104b22d065630e94d10abd778fa17a87cc3e46d60ae4eeee4f186acad8069",
-  "size": 179407,
-  "notes": "You can resize your tutor panel now: drag any edge, or the little mark in the bottom-right corner."
+  "sha256": "78f70ca836b840d441a2e551184c7088db966721c9aa06dcf0273f703f8dd4fd",
+  "size": 180641,
+  "notes": "Your personas now show up on your screen! When one comes out, they hop in beside the lil guy as their own little guy in their colour, with their name, and talk from there."
 }
