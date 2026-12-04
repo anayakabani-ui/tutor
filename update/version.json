@@ -1,7 +1,7 @@
 {
-  "version": "1.8",
+  "version": "1.9",
   "zip": "Tutor-Update.zip",
-  "sha256": "78b9c2b046d0c55dba4f0717d7d11742b8c7d4cce56b61d694b52774629961f2",
-  "size": 160221,
-  "notes": "Messages from your parent can now open a link for you, and some cover the screen until you tap OK. You can write back too. And the lil guy now wants to know why when you open YouTube: work or a break? His right-click menu is shorter now, the rest is under More."
+  "sha256": "2de6c7f7bf0d143a3d4589c01ce7f17297aa54742d2090480a8de4232e84772e",
+  "size": 161623,
+  "notes": "Updates install properly again. The lil guy now cleans up any mess before he starts working, and his menu has a Check my files and updates button under More."
 }
