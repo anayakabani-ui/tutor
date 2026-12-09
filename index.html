@@ -257,6 +257,17 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
       </div>
       </div>
 
+      <h2>Prayer times</h2>
+      <div class="card" id="nzCard">
+        <div class="mute">15 minutes after each prayer time her laptop covers the screen until she has prayed. If she can't, she asks you and you say yes or no here. During school hours it lets her through without asking. The cover also lifts by itself when that prayer's time is over.</div>
+        <label class="check"><input type="checkbox" id="nzAuto" checked> Work out the times by itself (Muscat)</label>
+        <div id="nzList" style="margin-top:4px"></div>
+        <div class="sec" style="margin-top:12px">School hours</div>
+        <div class="row" style="flex-wrap:nowrap"><input type="time" id="nzSchFrom" value="07:30"><input type="time" id="nzSchTo" value="14:30"></div>
+        <div id="nzDays" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px"></div>
+        <div class="row" style="margin-top:8px"><button class="main" id="nzSave">Turn on prayer times</button><button class="small hide" id="nzOff">Turn off</button><span class="mute" id="nzNote"></span></div>
+      </div>
+
       <h2>Block a site or app</h2>
       <div class="card">
         <div class="row">
@@ -996,12 +1007,83 @@ $("addRule").onclick = async () => {
   $("rBlack").checked = false;
   $("rTarget").value = $("rInstead").value = ""; $("ruleNote").textContent = "Done.";
 };
+// Prayer times: one "namaz" rule per kid.
+// {type, target, auto (times worked out on her laptop, Muscat), prayers, times {fajr: "05:30"...} 24h (used when auto is off),
+//  school {from, to, days} (no asking Mom then), ask_mom: true, until: "forever"}
+const PRAYERS = [["fajr", "Fajr"], ["dhuhr", "Dhuhr"], ["asr", "Asr"], ["maghrib", "Maghrib"], ["isha", "Isha"]];
+const WEEK = [["sun", "Sun"], ["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"]];
+// Same sum as Salman's tutor (Muscat, 18 degrees for Fajr and Isha), so both laptops agree
+function autoTimes(day) {
+  const lat = 23.588, lon = 58.383, zone = 4, rad = Math.PI / 180;
+  const n = Math.round((Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) - Date.UTC(day.getFullYear(), 0, 0)) / 864e5);
+  const g = 2 * Math.PI / 365 * (n - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const noon = 720 - 4 * lon - eq + zone * 60, phi = lat * rad;
+  const gap = h => 4 * Math.acos(Math.max(-1, Math.min(1, (Math.sin(h * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))))) / rad;
+  const asr = Math.atan(1 / (1 + Math.tan(Math.abs(phi - dec)))) / rad;
+  const m = {fajr: noon - gap(-18), dhuhr: noon + 2, asr: noon + gap(asr), maghrib: noon + gap(-0.833) + 2, isha: noon + gap(-18)};
+  const out = {};
+  for (const k in m) { const v = Math.round(m[k]); out[k] = String(Math.floor(v / 60)).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0"); }
+  return out;
+}
+let nzRules = [];
+function nzDraw() {
+  const r = nzRules.length ? nzRules[0].data() : null, on = r ? r.prayers || [] : PRAYERS.map(p => p[0]);
+  const auto = r ? r.auto !== false : true, today = autoTimes(new Date()), mine = r && r.times || {};
+  $("nzAuto").checked = auto;
+  $("nzList").innerHTML = PRAYERS.map(([k, name]) => `<div class="row" style="align-items:center;justify-content:space-between;flex-wrap:nowrap"><label class="check" style="margin:0"><input type="checkbox" id="nzOn-${k}"${on.includes(k) ? " checked" : ""}> ${name}</label>`
+    + (auto ? `<span class="mute" id="nzAt-${k}">${hm12(today[k])} today</span>` : `<input type="time" id="nzAt-${k}" value="${esc(mine[k] || today[k])}" style="width:140px;margin:3px 0">`) + `</div>`).join("");
+  const sch = r && r.school || {from: "07:30", to: "14:30", days: ["sun", "mon", "tue", "wed", "thu"]};
+  $("nzSchFrom").value = sch.from || ""; $("nzSchTo").value = sch.to || "";
+  $("nzDays").innerHTML = WEEK.map(([k, n]) => `<label class="check" style="margin:2px 0;flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="nzDay-${k}"${(sch.days || []).includes(k) ? " checked" : ""}> ${n}</label>`).join("");
+  $("nzOff").classList.toggle("hide", !r);
+  $("nzSave").textContent = r ? "Save changes" : "Turn on prayer times";
+}
+$("nzAuto").onchange = () => {        // keep the ticks, swap times for time boxes (or back)
+  const on = PRAYERS.map(p => p[0]).filter(k => $("nzOn-" + k).checked), keep = nzRules;
+  nzRules = [{id: keep[0] && keep[0].id, data: () => Object.assign({}, keep[0] ? keep[0].data() : {}, {prayers: on, auto: $("nzAuto").checked, school: nzSchool()})}];
+  nzDraw(); nzRules = keep;
+  $("nzOff").classList.toggle("hide", !keep.length); $("nzSave").textContent = keep.length ? "Save changes" : "Turn on prayer times";
+};
+function nzSchool() {
+  return {from: $("nzSchFrom").value, to: $("nzSchTo").value, days: WEEK.map(w => w[0]).filter(k => $("nzDay-" + k) && $("nzDay-" + k).checked)};
+}
+function namazRule() {
+  const auto = $("nzAuto").checked, prayers = PRAYERS.map(p => p[0]).filter(k => $("nzOn-" + k).checked);
+  const r = {type: "namaz", target: "namaz", auto: auto, prayers: prayers, ask_mom: true, until: "forever", made: Date.now() / 1000};
+  if (!auto) { r.times = {}; for (const [k] of PRAYERS) { const at = $("nzAt-" + k).value; if (/^\d\d:\d\d$/.test(at)) r.times[k] = at; } }
+  const sch = nzSchool();
+  if (/^\d\d:\d\d$/.test(sch.from) && /^\d\d:\d\d$/.test(sch.to) && sch.days.length) r.school = sch;
+  return r;
+}
+$("nzSave").onclick = async () => {
+  const r = namazRule();
+  if (!r.prayers.length) { $("nzNote").textContent = "Tick at least one prayer."; return; }
+  const col = db.collection("kids/" + kidId + "/rules");
+  if (nzRules.length) { await col.doc(nzRules[0].id).set(r); for (const d of nzRules.slice(1)) await col.doc(d.id).delete(); }
+  else await col.add(r);
+  $("nzNote").textContent = "Saved.";
+};
+$("nzOff").onclick = async () => {
+  for (const d of nzRules) await db.doc("kids/" + kidId + "/rules/" + d.id).delete();
+  $("nzNote").textContent = "Prayer times are off.";
+};
+nzDraw();
 function ruleText(r) {
+  if (r.type === "namaz") { const at = r.auto === false ? (r.times || {}) : autoTimes(new Date());
+    return "Prayer times" + (r.auto === false ? "" : " (automatic)") + ": " + (r.prayers || []).map(k => { const p = PRAYERS.find(x => x[0] === k); return (p ? p[1] : esc(k)) + " " + hm12(at[k] || ""); }).join(", ")
+      + (r.school ? ". School hours " + hm12(r.school.from) + " to " + hm12(r.school.to) : ""); }
   const what = r.type === "approve_youtube" ? "Ask me before YouTube" : (r.type === "ban_channel" ? "Ban on YouTube: " : r.type === "block_app" ? "Block app " : "Block ") + (r.type === "approve_youtube" ? "" : esc(r.target));
   const when = r.until_tasks_done ? "until tasks are done" : r.repeat ? "every day " + hm12(r.repeat.from) + " to " + hm12(r.repeat.to) + (r.repeat.days ? " (" + esc(r.repeat.days.join(", ")) + ")" : "") : r.until === "forever" || r.until == null ? "until removed" : (r.until * 1000 < Date.now() ? "finished" : "until " + t12(new Date(r.until * 1000)));
   return what + ", " + when + (r.black ? ", black screen" : "") + (r.instead ? ". Instead: " + esc(r.instead) : "");
 }
 function drawRules(docs) {
+  const nz = docs.filter(d => d.data().type === "namaz"), was = JSON.stringify(nzRules.map(d => [d.id, d.data()]));
+  nzRules = nz;
+  const typing = $("nzCard").contains(document.activeElement) && document.activeElement.tagName !== "BUTTON";
+  if (JSON.stringify(nz.map(d => [d.id, d.data()])) !== was && !typing) nzDraw();
+  $("nzOff").classList.toggle("hide", !nz.length); $("nzSave").textContent = nz.length ? "Save changes" : "Turn on prayer times";
   $("rules").innerHTML = docs.map(d => `<div class="line"><span>${ruleText(d.data())}</span><span><button class="small" data-id="${d.id}">Remove</button></span></div>`).join("") || "<div class='mute'>No rules.</div>";
   $("rules").querySelectorAll("button").forEach(b => b.onclick = () => db.doc("kids/" + kidId + "/rules/" + b.dataset.id).delete());
 }
@@ -1045,11 +1127,19 @@ function drawPeeks(docs) {
 }
 function drawRequests(docs) {
   const asks = docs.filter(d => d.data().kind === "unlock" && !d.data().answer);
-  const open = docs.filter(d => d.data().kind !== "unlock" && !d.data().answer && Date.now() / 1000 - d.data().at < 1800);
+  const open = docs.filter(d => d.data().kind !== "unlock" && d.data().kind !== "namaz" && !d.data().answer && Date.now() / 1000 - d.data().at < 1800);
+  // Prayer notes from her laptop. "ask": she can't pray now and wants to be let through, Mom says yes or no.
+  // "school": let through in school hours. "excused": private, shown quietly. "cant"/"auto": older notes.
+  const nz = docs.filter(d => d.data().kind === "namaz" && !d.data().answer && Date.now() / 1000 - (d.data().at || 0) < 86400).sort((a, b) => (b.data().at || 0) - (a.data().at || 0));
+  const nzHtml = nz.map(d => { const x = d.data(), lbl = esc(x.label || x.prayer || "prayer"), at = x.at ? `<div class="mute" style="font-size:12px">${t12(new Date(x.at * 1000))}</div>` : "";
+    if (x.state === "excused") return `<div class="line"><span class="mute">Excused from ${lbl}, no prayer reminders for 7 days</span><span><button class="small" data-id="${d.id}" data-a="seen">OK</button></span></div>`;
+    if (x.state === "ask") return `<div class="card"><b>Can't pray ${lbl} right now</b>${x.reason ? `<div>"${esc(x.reason)}"</div>` : ""}${at}<div class="row" style="margin-top:8px"><button class="main" data-id="${d.id}" data-a="yes">Let her through</button><button data-id="${d.id}" data-a="no">No, pray first</button></div></div>`;
+    const head = x.state === "school" ? lbl + " was in school hours, let through" : x.state === "cant" ? "Couldn't pray " + lbl : "Didn't confirm " + lbl + ", let through";
+    return `<div class="card"><b>${head}</b>${x.reason ? `<div>"${esc(x.reason)}"</div>` : ""}${at}<div class="row" style="margin-top:6px"><button class="small" data-id="${d.id}" data-a="seen">Got it</button></div></div>`; }).join("");
   const unlockHtml = asks.map(d => `<div class="card"><b>${esc(d.data().name || "They")} wants to unlock ${esc(d.data().label || d.data().item)}</b><div class="mute" style="margin:6px 0">${esc(daySummary())}</div>
     <input data-n="${d.id}" placeholder="Say something (optional), like: yes, productive today and no YouTube"><div class="row" style="margin-top:6px"><button class="main" data-u="${d.id}" data-a="yes">Yes, they earned it</button><button data-u="${d.id}" data-a="no">Not yet</button></div></div>`).join("");
   $("requests").innerHTML = open.map(d => `<div class="card"><b>Wants to open YouTube</b><div class="mute">${esc(d.data().title || "")}</div><div class="row" style="margin-top:8px"><button class="main" data-id="${d.id}" data-a="yes">Yes, for an hour</button><button data-id="${d.id}" data-a="no">No</button></div></div>`).join("");
-  $("requests").innerHTML = unlockHtml + $("requests").innerHTML;
+  $("requests").innerHTML = unlockHtml + nzHtml + $("requests").innerHTML;
   $("requests").querySelectorAll("button[data-id]").forEach(b => b.onclick = () => db.doc("kids/" + kidId + "/requests/" + b.dataset.id).update({answer: b.dataset.a}));
   $("requests").querySelectorAll("button[data-u]").forEach(b => b.onclick = () => { const n = $("requests").querySelector(`input[data-n="${b.dataset.u}"]`);
     db.doc("kids/" + kidId + "/requests/" + b.dataset.u).update({answer: b.dataset.a, note: n ? n.value.trim() : "", answered: Date.now() / 1000}); });
