@@ -1,7 +1,7 @@
 {
-  "version": "3.4",
+  "version": "3.5",
   "zip": "Tutor-Update.zip",
-  "sha256": "06497408c592530e19f0ba67df201ebef3fb27cbd9dde4734977d3a6940dd147",
-  "size": 181559,
-  "notes": "Scrolling through settings no longer changes dropdowns or sliders by accident (click one first to use the wheel on it), and lil guy has thinner arms when he is small."
+  "sha256": "af581e0560fd6a97f8f9ccf0d82cbde6e3e91a2474fbdba371168432db1623fe",
+  "size": 183471,
+  "notes": "Your parent can now see which apps you used today and block an app, just like a website."
 }
