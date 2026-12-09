@@ -249,7 +249,15 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
         <div id="sent" style="margin-top:10px"></div>
       </div>
 
-      <h2>Block a site</h2>
+      <div id="offWrap" class="hide">
+      <h2>Shut down the laptop</h2>
+      <div class="card">
+        <div class="mute">They get a one minute countdown to save their work, then the laptop turns off.</div>
+        <div class="row" style="margin-top:10px"><button id="shutGo" class="danger">Shut down in 1 minute</button><span class="mute" id="shutMsg"></span></div>
+      </div>
+      </div>
+
+      <h2>Block a site or app</h2>
       <div class="card">
         <div class="row">
           <select id="rSite">
@@ -259,6 +267,8 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
             <option value="other">Another site...</option>
             <option value="ban_channel">A YouTube channel or words...</option>
             <option value="approve_youtube">Ask me before YouTube opens</option>
+            <optgroup label="Apps on the laptop" id="rApps"></optgroup>
+            <option value="otherapp">Another app...</option>
           </select>
           <input id="rTarget" class="hide" placeholder="e.g. pinterest">
         </div>
@@ -301,6 +311,7 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     </div>
 
     <div id="t-me" class="hide">
+      <div class="card"><label class="check" style="margin:0"><input type="checkbox" id="clock24"> 24 hour clock (16:00 instead of 4pm)</label></div>
       <div class="card"><div id="who" class="mute"></div>
         <input id="newPw" type="password" placeholder="New password (6 or more characters)" autocomplete="new-password">
         <button id="changePw" class="main">Change password</button> <span class="err" id="pwMsg"></span></div>
@@ -321,8 +332,12 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-// am/pm, never 24 hour: 8:10pm, 4pm
-const t12 = d => { const h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
+// am/pm (8:10pm, 4pm) unless this browser was switched to a 24 hour clock (Account tab). Kept per browser.
+let clock24 = false; try { clock24 = localStorage.getItem("clock24") === "1"; } catch (e) {}
+const H = () => ({hour12: !clock24});
+const t12 = d => { const h = d.getHours(), m = d.getMinutes();
+  if (clock24) return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
 const hm12 = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); if (!m) return esc(s); const d = new Date(); d.setHours(+m[1], +m[2]); return t12(d); };
 // "4pm", "4:30 pm", "16:00" -> "16:00" (stored like the laptop stores it)
 const to24 = s => { const m = /^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i.exec((s || "").trim()); if (!m || (!m[2] && !m[3])) return null;
@@ -662,7 +677,9 @@ function draw() {
   const age = kid.updated ? Math.round(Date.now() / 1000 - kid.updated) : null;
   $("sub").textContent = age == null ? "" : age < 90 ? "Laptop is on" : "Laptop last seen " + new Date(kid.updated * 1000).toLocaleDateString([], {weekday: "short"}) + " " + t12(new Date(kid.updated * 1000));
   const mine = role === "kid";
-  $("peekWrap").classList.toggle("hide", !!kid.webOnly);       // a web-only student has no laptop to look at
+  $("peekWrap").classList.toggle("hide", !!kid.webOnly);
+  $("offWrap").classList.toggle("hide", !kid.canShutdown);
+  if (role === "parent") { drawApps(); ruleForm(); }       // a web-only student has no laptop to look at
   if (role === "parent" && !kid.webOnly) drawLive();
   $("syncNote").classList.toggle("hide", !!kid.webOnly); $("parentCard").classList.toggle("hide", !(mine && kid.webOnly));
   if (mine && kid.webOnly && document.activeElement !== $("pEmail")) $("pEmail").value = (kid.parentEmails || [])[0] || "";
@@ -914,25 +931,43 @@ $("sendMsg").onclick = async () => {
     $("msg").value = $("msgLink").value = ""; $("msgCover").checked = false; $("sendNote").textContent = "Sent."; }
   catch (e) { $("sendNote").textContent = "Couldn't send. Try again."; }
 };
+let shutArm = 0;
+$("shutGo").onclick = async () => {
+  if (Date.now() - shutArm > 5000) { shutArm = Date.now(); $("shutGo").textContent = "Tap again to confirm"; $("shutMsg").textContent = ""; return; }
+  shutArm = 0; $("shutGo").textContent = "Shut down in 1 minute";
+  try { await order({type: "shutdown"}); $("shutMsg").textContent = "Sent. If the laptop is on, it turns off in about a minute."; }
+  catch (e) { $("shutMsg").textContent = "Couldn't send. Try again."; }
+};
 function drawSent(docs) {
   const list = docs.map(d => Object.assign({id: d.id}, d.data())).filter(x => x.type === "message").sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 4);
-  const when = x => new Date(x.at * 1000).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"});
+  const when = x => new Date(x.at * 1000).toLocaleString([], Object.assign({weekday: "short", hour: "numeric", minute: "2-digit"}, H()));
   $("sent").innerHTML = list.length ? `<div class="sec">Sent</div>` + list.map(x => {
     const st = x.ok_at ? (x.answer ? "She replied" : x.must_ok ? "She tapped OK" : "Shown") : x.done ? "Delivered" : "Waiting for her laptop";
     return `<div class="line"><span>${esc(x.text || "")}${x.url ? ` <span class="mute">${esc(x.url)}</span>` : ""}${x.answer ? `<div><b>"${esc(x.answer)}"</b></div>` : ""}<div class="mute" style="font-size:12px">${when(x)}${x.must_ok ? ", covered her screen" : ""}</div></span><span><span class="status${x.ok_at ? " ok" : ""}">${st}</span></span></div>`;
   }).join("") : "";
 }
-const siteType = () => ({ban_channel: "ban_channel", approve_youtube: "approve_youtube"})[$("rSite").value] || "block_site";
+const isApp = v => v === "otherapp" || v.startsWith("app:");
+const siteType = () => isApp($("rSite").value) ? "block_app" : ({ban_channel: "ban_channel", approve_youtube: "approve_youtube"})[$("rSite").value] || "block_site";
+// The apps she used today, most time first, sent up by her laptop as kid.apps [{exe, name, seconds}]
+function drawApps() {
+  const pick = $("rSite").value, list = (kid && kid.apps || []).slice().sort((a, b) => (b.seconds || 0) - (a.seconds || 0)).slice(0, 40);
+  $("rApps").innerHTML = list.map(a => `<option value="app:${esc((a.exe || a.name || "").toLowerCase())}">${esc(a.name || a.exe)}${a.seconds ? " (" + mins(a.seconds) + " today)" : ""}</option>`).join("");
+  $("rApps").label = list.length ? "Apps used today" : "Apps (none seen yet)";
+  if ([...$("rSite").options].some(o => o.value === pick)) $("rSite").value = pick;
+}
 function ruleForm() {
-  const v = $("rSite").value, typed = v === "other" || v === "ban_channel";
+  const v = $("rSite").value, typed = v === "other" || v === "ban_channel" || v === "otherapp";
   $("rTarget").classList.toggle("hide", !typed);
-  $("rTarget").placeholder = v === "ban_channel" ? "channel name or words in the title" : "e.g. pinterest";
+  $("rTarget").placeholder = v === "ban_channel" ? "channel name or words in the title" : v === "otherapp" ? "app name, e.g. Minecraft or minecraft.exe" : "e.g. pinterest";
   const nowOpt = $("rWhen").querySelector('option[value="now"]');
-  nowOpt.disabled = v === "approve_youtube" || v === "ban_channel";
+  nowOpt.disabled = v === "approve_youtube" || v === "ban_channel" || isApp(v);
   if (nowOpt.disabled && $("rWhen").value === "now") $("rWhen").value = "60";
   $("rTimes").classList.toggle("hide", $("rWhen").value !== "repeat");
   $("addRule").textContent = v === "approve_youtube" ? "Turn it on" : $("rWhen").value === "now" ? "Close it now" : "Block it";
 }
+$("clock24").checked = clock24;
+$("clock24").onchange = () => { try { localStorage.setItem("clock24", $("clock24").checked ? "1" : "0"); } catch (e) {} location.reload(); };
+if (clock24) { $("rFrom").placeholder = "from 16:00"; $("rTo").placeholder = "to 19:00"; }
 $("rSite").onchange = ruleForm; $("rWhen").onchange = ruleForm; ruleForm();
 
 function ruleFrom(type, target, when, from, to, black, instead) {
@@ -946,8 +981,8 @@ function ruleFrom(type, target, when, from, to, black, instead) {
 }
 $("addRule").onclick = async () => {
   const type = siteType(), v = $("rSite").value;
-  const target = (v === "other" || v === "ban_channel") ? $("rTarget").value.trim() : v;
-  if (type !== "approve_youtube" && !target) { $("rTarget").focus(); $("ruleNote").textContent = "Type the site first."; return; }
+  const target = (v === "other" || v === "ban_channel" || v === "otherapp") ? $("rTarget").value.trim() : v.startsWith("app:") ? v.slice(4) : v;
+  if (type !== "approve_youtube" && !target) { $("rTarget").focus(); $("ruleNote").textContent = isApp(v) ? "Type the app first." : "Type the site first."; return; }
   if ($("rWhen").value === "now") {
     await order({type: "close_now", target: target, instead: $("rInstead").value.trim()});
     $("rTarget").value = $("rInstead").value = ""; $("ruleNote").textContent = "Closing it on her laptop."; return;
@@ -962,7 +997,7 @@ $("addRule").onclick = async () => {
   $("rTarget").value = $("rInstead").value = ""; $("ruleNote").textContent = "Done.";
 };
 function ruleText(r) {
-  const what = r.type === "approve_youtube" ? "Ask me before YouTube" : (r.type === "ban_channel" ? "Ban on YouTube: " : "Block ") + (r.type === "approve_youtube" ? "" : esc(r.target));
+  const what = r.type === "approve_youtube" ? "Ask me before YouTube" : (r.type === "ban_channel" ? "Ban on YouTube: " : r.type === "block_app" ? "Block app " : "Block ") + (r.type === "approve_youtube" ? "" : esc(r.target));
   const when = r.until_tasks_done ? "until tasks are done" : r.repeat ? "every day " + hm12(r.repeat.from) + " to " + hm12(r.repeat.to) + (r.repeat.days ? " (" + esc(r.repeat.days.join(", ")) + ")" : "") : r.until === "forever" || r.until == null ? "until removed" : (r.until * 1000 < Date.now() ? "finished" : "until " + t12(new Date(r.until * 1000)));
   return what + ", " + when + (r.black ? ", black screen" : "") + (r.instead ? ". Instead: " + esc(r.instead) : "");
 }
@@ -994,12 +1029,12 @@ function drawLive() {
   const now = act[act.length - 1];
   $("liveNow").innerHTML = !on ? `<span class="mute">Laptop isn't on right now.</span>`
     : `<b>${esc(now ? now.to : "Nothing yet")}</b> <span class="mute">${idle == null ? "" : idle < 10 ? "· typing or moving the mouse" : idle < 60 ? "· quiet for " + Math.round(idle) + "s" : "· quiet for " + Math.round(idle / 60) + "m (maybe away from the keyboard, or working on paper)"}</span>`;
-  $("liveFeed").innerHTML = act.slice().reverse().map(a => `<div class="line"${a.hidden ? ' style="color:#d9822b" title="The lil guy was hidden. Sites were still tracked."' : ""}><span class="mute">${new Date(a.at * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})}</span><span>${a.note ? "<b>" + esc(a.to) + "</b>" : esc(a.from) + ' <span class="mute">→</span> ' + esc(a.to)}${a.hidden && !a.note ? ' <span style="font-size:12px">(lil guy hidden)</span>' : ""}</span></div>`).join("") || `<div class="mute">No tab changes logged yet.</div>`;
+  $("liveFeed").innerHTML = act.slice().reverse().map(a => `<div class="line"${a.hidden ? ' style="color:#d9822b" title="The lil guy was hidden. Sites were still tracked."' : ""}><span class="mute">${new Date(a.at * 1000).toLocaleTimeString([], Object.assign({hour: "numeric", minute: "2-digit"}, H()))}</span><span>${a.note ? "<b>" + esc(a.to) + "</b>" : esc(a.from) + ' <span class="mute">→</span> ' + esc(a.to)}${a.hidden && !a.note ? ' <span style="font-size:12px">(lil guy hidden)</span>' : ""}</span></div>`).join("") || `<div class="mute">No tab changes logged yet.</div>`;
 }
 function drawPeeks(docs) {
   const list = docs.map(d => Object.assign({id: d.id}, d.data())).sort((a, b) => (b.at || 0) - (a.at || 0));
   if (peekWait && list.some(p => p.id === peekWait)) { peekWait = ""; $("peekMsg").textContent = ""; }
-  const when = p => new Date(p.at * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  const when = p => new Date(p.at * 1000).toLocaleTimeString([], Object.assign({hour: "numeric", minute: "2-digit"}, H()));
   $("peekOut").innerHTML = list.slice(0, 3).map(p => `<div style="margin-top:12px;border-top:1px solid var(--soft);padding-top:10px">
     <div><b>${esc(p.active || "Nothing in front")}</b> <span class="mute">at ${when(p)}${p.site ? ", " + esc(p.site) : ""}</span></div>
     ${(p.windows || []).length ? `<div class="mute" style="margin-top:4px">Also open: ${(p.windows || []).slice(0, 8).map(esc).join(", ")}</div>` : ""}
