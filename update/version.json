@@ -1,7 +1,7 @@
 {
-  "version": "3.5",
+  "version": "3.6",
   "zip": "Tutor-Update.zip",
-  "sha256": "af581e0560fd6a97f8f9ccf0d82cbde6e3e91a2474fbdba371168432db1623fe",
-  "size": 183471,
-  "notes": "Your parent can now see which apps you used today and block an app, just like a website."
+  "sha256": "7fa9acd0c79cfbc35ebaa9e431f6e0568afb29d3d4004ede002a7070a99b163f",
+  "size": 184770,
+  "notes": "If your parent shuts the laptop down from their phone, you get a one minute countdown on screen to save your work first."
 }
