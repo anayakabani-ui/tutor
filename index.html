@@ -268,6 +268,28 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
         <div class="row" style="margin-top:8px"><button class="main" id="nzSave">Turn on prayer times</button><button class="small hide" id="nzOff">Turn off</button><span class="mute" id="nzNote"></span></div>
       </div>
 
+      <h2>How the tutor runs</h2>
+      <div class="card" id="modeCard">
+        <div class="mute">Pick how much the tutor does on her laptop. Changing it there needs the PIN.</div>
+        <div class="mute">A new mode starts the next time her tutor restarts.</div>
+        <select id="mdPick">
+          <option value="full">Everything</option>
+          <option value="monitor_only">Watching and blocking only (no buddy, no task list)</option>
+          <option value="tasklist_only">Task list and watching (no buddy)</option>
+          <option value="buddy_only">Buddy and chat only (no watching or blocking)</option>
+        </select>
+        <div class="row" style="margin-top:8px"><button class="main" id="mdSave">Save</button><span class="mute" id="mdNote"></span></div>
+      </div>
+
+      <h2>Reading as a reward</h2>
+      <div class="card" id="rdCard">
+        <div class="mute">Book and PDF sites for fun reading (not school work) are blocked like YouTube. She can earn a short read: the tab closes when time is up, her page number is saved first, and she waits before the next one.</div>
+        <label class="check"><input type="checkbox" id="rdOn" checked> Turn on reading rewards</label>
+        <div class="row" style="flex-wrap:nowrap"><label style="flex:1">Minutes each time<input type="number" id="rdMin" min="1" max="120" value="10"></label><label style="flex:1">Wait after (minutes)<input type="number" id="rdWait" min="0" max="1440" value="60"></label></div>
+        <input id="rdSites" placeholder="Extra book sites or words, comma separated (optional)">
+        <div class="row" style="margin-top:8px"><button class="main" id="rdSave">Save</button><span class="mute" id="rdNote"></span></div>
+      </div>
+
       <h2>Block a site or app</h2>
       <div class="card">
         <div class="row">
@@ -1070,7 +1092,36 @@ $("nzOff").onclick = async () => {
   $("nzNote").textContent = "Prayer times are off.";
 };
 nzDraw();
+// ---- One-of-a-kind rules (mode, reading reward): one doc each in rules, kept in sync with their card.
+let oneRules = {mode: [], reading_reward: []};
+async function saveOne(type, r) {
+  const col = db.collection("kids/" + kidId + "/rules"), have = oneRules[type];
+  if (have.length) { await col.doc(have[0].id).set(r); for (const d of have.slice(1)) await col.doc(d.id).delete(); }
+  else await col.add(r);
+}
+function drawOne() {
+  const busy = el => el.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON";
+  const m = oneRules.mode[0], rd = oneRules.reading_reward[0];
+  if (!busy($("modeCard"))) $("mdPick").value = (m && m.data().mode) || "full";
+  if (!busy($("rdCard"))) { const x = rd ? rd.data() : {};
+    $("rdOn").checked = rd ? x.on !== false : true; $("rdMin").value = x.minutes || 10;
+    $("rdWait").value = x.cooldown_min != null ? x.cooldown_min : 60; $("rdSites").value = (x.sites || []).join(", "); }
+}
+$("mdSave").onclick = async () => {
+  try { await saveOne("mode", {type: "mode", mode: $("mdPick").value, made: Date.now() / 1000}); $("mdNote").textContent = "Saved. It starts the next time her tutor restarts."; }
+  catch (e) { $("mdNote").textContent = "Couldn't save just now. Try again."; }
+};
+$("rdSave").onclick = async () => {
+  const n = (id, lo, hi, d) => { const v = Math.round(+$(id).value); return isFinite(v) && v >= lo ? Math.min(v, hi) : d; };
+  const r = {type: "reading_reward", minutes: n("rdMin", 1, 120, 10), cooldown_min: n("rdWait", 0, 1440, 60),
+    sites: $("rdSites").value.split(",").map(x => x.trim().toLowerCase()).filter(Boolean), on: $("rdOn").checked, made: Date.now() / 1000};
+  try { await saveOne("reading_reward", r); $("rdNote").textContent = r.on ? "Saved." : "Saved. Reading rewards are off."; }
+  catch (e) { $("rdNote").textContent = "Couldn't save just now. Try again."; }
+};
+const MODES = {full: "Everything", monitor_only: "Watching and blocking only", tasklist_only: "Task list and watching", buddy_only: "Buddy and chat only"};
 function ruleText(r) {
+  if (r.type === "mode") return "Tutor mode: " + esc(MODES[r.mode] || r.mode || "");
+  if (r.type === "reading_reward") return "Reading reward" + (r.on === false ? " (off)" : "") + ": " + (r.minutes || 10) + " min, then wait " + (r.cooldown_min != null ? r.cooldown_min : 60) + " min" + ((r.sites || []).length ? ". Also counts: " + esc(r.sites.join(", ")) : "");
   if (r.type === "namaz") { const at = r.auto === false ? (r.times || {}) : autoTimes(new Date());
     return "Prayer times" + (r.auto === false ? "" : " (automatic)") + ": " + (r.prayers || []).map(k => { const p = PRAYERS.find(x => x[0] === k); return (p ? p[1] : esc(k)) + " " + hm12(at[k] || ""); }).join(", ")
       + (r.school ? ". School hours " + hm12(r.school.from) + " to " + hm12(r.school.to) : ""); }
@@ -1081,6 +1132,7 @@ function ruleText(r) {
 function drawRules(docs) {
   const nz = docs.filter(d => d.data().type === "namaz"), was = JSON.stringify(nzRules.map(d => [d.id, d.data()]));
   nzRules = nz;
+  oneRules = {mode: docs.filter(d => d.data().type === "mode"), reading_reward: docs.filter(d => d.data().type === "reading_reward")}; drawOne();
   const typing = $("nzCard").contains(document.activeElement) && document.activeElement.tagName !== "BUTTON";
   if (JSON.stringify(nz.map(d => [d.id, d.data()])) !== was && !typing) nzDraw();
   $("nzOff").classList.toggle("hide", !nz.length); $("nzSave").textContent = nz.length ? "Save changes" : "Turn on prayer times";
