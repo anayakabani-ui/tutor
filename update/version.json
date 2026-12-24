@@ -1,7 +1,7 @@
 {
-  "version": "3.9",
+  "version": "4.0",
   "zip": "Tutor-Update.zip",
-  "sha256": "326637b02afd7cfe3587bb062825a957eb3436eb7dcdc416c43b2bc38ed78b30",
-  "size": 195008,
+  "sha256": "79576334e6079a7316cd9896d3d0e51f99c8e17c2082c36a8000fb7ef57adc96",
+  "size": 195496,
   "notes": "If your parent shuts the laptop down from their phone, you get a one minute countdown on screen to save your work first."
 }
