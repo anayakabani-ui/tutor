@@ -222,6 +222,10 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     <div id="t-watch" class="hide">
       <div class="card" id="statusCard"></div>
       <div id="requests"></div>
+      <div id="schWrap" class="hide">
+        <h2>School at home</h2>
+        <div class="card"><b id="schLine"></b><div class="mute" id="schAt"></div><div id="schList"></div></div>
+      </div>
 
       <h2>Ask the tutor</h2>
       <div class="card"><div id="pchat"></div>
@@ -344,6 +348,15 @@ label.check input:checked{background:var(--accent);border-color:var(--accent);bo
     </div>
 
     <div id="t-me" class="hide">
+      <div class="card hide" id="alCard"><b>Alerts on your phone</b>
+        <div class="mute">Your phone buzzes when something needs your yes or no. It uses the free ntfy app.</div>
+        <div id="alOn" class="hide">
+          <ol style="margin:10px 0 0 18px;padding:0;font-size:14px;line-height:1.6"><li>Get <b>ntfy</b> from the App Store or Google Play and allow notifications.</li><li>In ntfy tap <b>+</b> and paste this channel name:</li></ol>
+          <div class="row" style="margin-top:6px"><b id="alTopic" style="word-break:break-all"></b><button class="small" id="alCopy">Copy</button></div>
+          <div class="mute" style="margin-top:6px">Keep the name private. Anyone who has it can see the alerts, so they never include names or reasons.</div>
+        </div>
+        <details class="more"><summary>Already have a channel name?</summary><input id="alHave" placeholder="Paste it here, then press the button" autocomplete="off"></details>
+        <div class="row" style="margin-top:8px"><button class="main" id="alGo">Turn on alerts</button><button class="small hide" id="alTest">Send a test</button><button class="small hide" id="alOff">Turn off</button><span class="mute" id="alNote"></span></div></div>
       <div class="card"><label class="check" style="margin:0"><input type="checkbox" id="clock24"> 24 hour clock (16:00 instead of 4pm)</label></div>
       <div class="card"><div id="who" class="mute"></div>
         <input id="newPw" type="password" placeholder="New password (6 or more characters)" autocomplete="new-password">
@@ -714,6 +727,7 @@ function draw() {
   $("offWrap").classList.toggle("hide", !kid.canShutdown);
   if (role === "parent") { drawApps(); ruleForm(); }       // a web-only student has no laptop to look at
   if (role === "parent" && !kid.webOnly) drawLive();
+  $("alCard").classList.toggle("hide", role !== "parent" || !kid.phoneAlerts); drawSchool();
   $("syncNote").classList.toggle("hide", !!kid.webOnly); $("parentCard").classList.toggle("hide", !(mine && kid.webOnly));
   if (mine && kid.webOnly && document.activeElement !== $("pEmail")) $("pEmail").value = (kid.parentEmails || [])[0] || "";
   const all = kid.tasks || [], rowOf = x => `<label class="task ${x.done ? "done" : ""}"><input type="checkbox" data-id="${x.id}" ${x.done ? "checked" : ""}><span>${esc(x.text)}</span></label>`;
@@ -971,7 +985,58 @@ $("shutGo").onclick = async () => {
   try { await order({type: "shutdown"}); $("shutMsg").textContent = "Sent. If the laptop is on, it turns off in about a minute."; }
   catch (e) { $("shutMsg").textContent = "Couldn't send. Try again."; }
 };
+// ---- School at home (24 Dec): the laptop sends kid.school {line, date, at, alerts}. An OK goes back as a command.
+const RB = {"late": "Started late", "extra break": "Wants an extra break", "skip": "Skipped a lesson", "quit early": "Ended school early"};
+let schSent = [], schTapped = {};
+const stampDate = s => new Date(String(s || "").replace(" ", "T"));
+function drawSchool() {
+  const s = role === "parent" && kid && kid.school, list = (s && s.alerts || []).slice().sort((a, b) => a.at < b.at ? 1 : -1);
+  const n = new Date(), today = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+  const live = !!s && s.date === today && !!s.line;
+  $("schWrap").classList.toggle("hide", !live && !list.length); if (!live && !list.length) return;
+  $("schLine").textContent = live ? s.line : "No school today so far";
+  $("schAt").textContent = live && !isNaN(stampDate(s.at)) ? "Since " + t12(stampDate(s.at)) : "";
+  // An OK counts as on its way for 3 minutes after the laptop picks it up. After that the button comes back.
+  const going = at => schSent.some(c => c.at_stamp === at && (!c.done || Date.now() / 1000 - (c.at || 0) < 180)) || Date.now() - (schTapped[at] || 0) < 10000;
+  const row = a => { const d = stampDate(a.at), day = a.at.slice(0, 10) === today ? "" : nday(a.at.slice(0, 10)) + " ";
+    return `<div class="line"><span><b>${esc(RB[a.kind] || a.kind)}</b> <span class="mute">${day}${isNaN(d) ? "" : t12(d)}</span>${a.reason ? `<div>"${esc(a.reason)}"</div>` : ""}${a.line ? `<div class="mute" style="font-size:12px">${esc(a.line)}</div>` : ""}</span><span>`
+      + (a.mom_ok ? `<span class="status ok">You OK'd it</span>` : going(a.at) ? `<span class="status">OK sent</span>` : `<button class="small main" data-ok="${esc(a.at)}">OK it</button>`) + `</span></div>`; };
+  const wait = list.filter(a => !a.mom_ok), done = list.filter(a => a.mom_ok).slice(0, 5);
+  $("schList").innerHTML = (wait.length ? `<div class="sec" style="margin-top:12px">Waiting for you</div>` + wait.map(row).join("") : "")
+    + (done.length ? `<div class="sec" style="margin-top:12px">Already OK'd</div>` + done.map(row).join("") : "");
+  $("schList").querySelectorAll("button").forEach(b => b.onclick = async () => { const at = b.dataset.ok; b.disabled = true; schTapped[at] = Date.now();
+    try { await db.collection("kids/" + kidId + "/commands").add({type: "school_ok", at_stamp: at, at: Date.now() / 1000, done: false}); }
+    catch (e) { delete schTapped[at]; b.disabled = false; b.textContent = "Try again"; } });
+}
+// ---- Phone alerts: one rule {type:"alerts", topic}. Her laptop sends to that ntfy channel.
+let alRule = null;
+const goodTopic = t => /^[A-Za-z0-9_-]{12,64}$/.test(t);
+function drawAlerts() {
+  const t = alRule && alRule.data().topic || "";
+  $("alOn").classList.toggle("hide", !t); $("alTopic").textContent = t;
+  $("alTest").classList.toggle("hide", !t); $("alOff").classList.toggle("hide", !t);
+  $("alGo").textContent = t ? "Use a different name" : "Turn on alerts";
+}
+$("alGo").onclick = async () => {
+  let t = $("alHave").value.trim();
+  if (t && !goodTopic(t)) { $("alNote").textContent = "That name doesn't look right. Letters, numbers and dashes, 12 or more."; return; }
+  if (!t && alRule) { $("alNote").textContent = "Paste the other name above first."; return; }
+  // Two students, one phone: this browser remembers its channel so both use the same one.
+  try { t = t || localStorage.getItem("alTopic") || ""; } catch (e) {}
+  if (!goodTopic(t)) t = "tutor-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
+  const r = {type: "alerts", topic: t, made: Date.now() / 1000}, col = db.collection("kids/" + kidId + "/rules");
+  try { if (alRule) await col.doc(alRule.id).set(r); else await col.add(r);
+    try { localStorage.setItem("alTopic", t); } catch (e) {}
+    $("alHave").value = ""; $("alNote").textContent = "On."; } catch (e) { $("alNote").textContent = "Couldn't save just now. Try again."; }
+};
+$("alOff").onclick = async () => { if (alRule) await db.doc("kids/" + kidId + "/rules/" + alRule.id).delete(); $("alNote").textContent = "Alerts are off."; };
+$("alCopy").onclick = () => navigator.clipboard.writeText($("alTopic").textContent).then(() => { $("alNote").textContent = "Copied."; }, () => { $("alNote").textContent = "Press and hold the name to copy it."; });
+$("alTest").onclick = async () => { $("alNote").textContent = "Sending...";
+  try { const r = await fetch("https://ntfy.sh/", {method: "POST", body: JSON.stringify({topic: $("alTopic").textContent, title: "Test alert", message: "It works. Tap to open the parent page.", click: "https://anayakabani-ui.github.io/tutor/"})});
+    $("alNote").textContent = r.ok ? "Sent. Your phone should buzz in a few seconds." : "ntfy didn't take it. Try again in a minute."; }
+  catch (e) { $("alNote").textContent = "Couldn't reach ntfy. Check your internet."; } };
 function drawSent(docs) {
+  schSent = docs.map(d => d.data()).filter(x => x.type === "school_ok"); drawSchool();
   const list = docs.map(d => Object.assign({id: d.id}, d.data())).filter(x => x.type === "message").sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 4);
   const when = x => new Date(x.at * 1000).toLocaleString([], Object.assign({weekday: "short", hour: "numeric", minute: "2-digit"}, H()));
   $("sent").innerHTML = list.length ? `<div class="sec">Sent</div>` + list.map(x => {
@@ -1120,6 +1185,7 @@ $("rdSave").onclick = async () => {
 };
 const MODES = {full: "Everything", monitor_only: "Watching and blocking only", tasklist_only: "Task list and watching", buddy_only: "Buddy and chat only"};
 function ruleText(r) {
+  if (r.type === "alerts") return "Alerts on your phone";
   if (r.type === "mode") return "Tutor mode: " + esc(MODES[r.mode] || r.mode || "");
   if (r.type === "reading_reward") return "Reading reward" + (r.on === false ? " (off)" : "") + ": " + (r.minutes || 10) + " min, then wait " + (r.cooldown_min != null ? r.cooldown_min : 60) + " min" + ((r.sites || []).length ? ". Also counts: " + esc(r.sites.join(", ")) : "");
   if (r.type === "namaz") { const at = r.auto === false ? (r.times || {}) : autoTimes(new Date());
@@ -1133,6 +1199,7 @@ function drawRules(docs) {
   const nz = docs.filter(d => d.data().type === "namaz"), was = JSON.stringify(nzRules.map(d => [d.id, d.data()]));
   nzRules = nz;
   oneRules = {mode: docs.filter(d => d.data().type === "mode"), reading_reward: docs.filter(d => d.data().type === "reading_reward")}; drawOne();
+  alRule = docs.find(d => d.data().type === "alerts") || null; drawAlerts();
   const typing = $("nzCard").contains(document.activeElement) && document.activeElement.tagName !== "BUTTON";
   if (JSON.stringify(nz.map(d => [d.id, d.data()])) !== was && !typing) nzDraw();
   $("nzOff").classList.toggle("hide", !nz.length); $("nzSave").textContent = nz.length ? "Save changes" : "Turn on prayer times";
