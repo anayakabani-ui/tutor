@@ -1,7 +1,7 @@
 {
-  "version": "4.2",
+  "version": "4.3",
   "zip": "Tutor-Update.zip",
-  "sha256": "588bf23e5ee25a0cedbbf8130702e1173bc7116bf39cecc748c2f7d7e3843603",
-  "size": 197102,
-  "notes": "Your lil guy and your dot in mPower now share one name and colour. Change it in either place and the other follows. Updates also install more smoothly now."
+  "sha256": "6f5778fea43953591080c872ca6618af641e53572cce28dcfcb8753d693dde6a",
+  "size": 243668,
+  "notes": "The Tutor and mPower shortcuts on your desktop now have their own icons, so they are easy to tell apart. mPower still opens in your browser."
 }
