@@ -1,7 +1,7 @@
 {
-  "version": "4.1",
+  "version": "4.2",
   "zip": "Tutor-Update.zip",
-  "sha256": "27854e6fb0ade9bacfc58fe9e62a5e9cb014bf7b057f91fb6918dbf51df4cea5",
-  "size": 196580,
-  "notes": "Your lil guy and your dot in mPower now share one name and colour. Change it in either place and the other follows."
+  "sha256": "588bf23e5ee25a0cedbbf8130702e1173bc7116bf39cecc748c2f7d7e3843603",
+  "size": 197102,
+  "notes": "Your lil guy and your dot in mPower now share one name and colour. Change it in either place and the other follows. Updates also install more smoothly now."
 }
