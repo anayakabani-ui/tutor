@@ -1,7 +1,7 @@
 {
-  "version": "4.0",
+  "version": "4.1",
   "zip": "Tutor-Update.zip",
-  "sha256": "79576334e6079a7316cd9896d3d0e51f99c8e17c2082c36a8000fb7ef57adc96",
-  "size": 195496,
-  "notes": "If your parent shuts the laptop down from their phone, you get a one minute countdown on screen to save your work first."
+  "sha256": "27854e6fb0ade9bacfc58fe9e62a5e9cb014bf7b057f91fb6918dbf51df4cea5",
+  "size": 196580,
+  "notes": "Your lil guy and your dot in mPower now share one name and colour. Change it in either place and the other follows."
 }
